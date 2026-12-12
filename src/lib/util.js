@@ -1,0 +1,94 @@
+// Small helpers: seeded randomness for the scrapbook mess, dates, and the shared vocab.
+
+export function hash(str) {
+  let h = 2166136261;
+  for (const c of String(str)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+export function rng(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+/** a stable small rotation (deg) for a key: scrapbook pieces never sit perfectly straight */
+export const tilt = (key, max = 2.5) => (((hash(key) % 1000) / 1000) * 2 - 1) * max;
+export const pick = (key, list) => list[hash(key) % list.length];
+
+/* dates (all ISO yyyy-mm-dd, local) */
+export const pad = (n) => String(n).padStart(2, '0');
+export function isoOf(d) { return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; }
+export function today() { return isoOf(new Date()); }
+export function parse(iso) { const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d); }
+export function addDays(iso, n) { const d = parse(iso); d.setDate(d.getDate() + n); return isoOf(d); }
+export function daysBetween(a, b) { return Math.round((parse(b) - parse(a)) / 86400000); }
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const DOWS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+export function fmt(iso, style = 'short') {
+  const d = parse(iso);
+  if (style === 'short') return `${MONTHS[d.getMonth()].slice(0, 3)} ${d.getDate()}`;
+  if (style === 'dow') return `${DOWS[d.getDay()]} ${d.getDate()}`;
+  if (style === 'long') return `${DOWS[d.getDay()]}, ${MONTHS[d.getMonth()]} ${d.getDate()}`;
+  if (style === 'month') return `${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+  return iso;
+}
+export function monthName(m) { return MONTHS[m]; }
+/** relative words for a due date against today */
+export function dueWord(iso) {
+  const n = daysBetween(today(), iso);
+  if (n < -1) return `${-n} days late`;
+  if (n === -1) return 'yesterday';
+  if (n === 0) return 'today';
+  if (n === 1) return 'tomorrow';
+  if (n < 7) return `in ${n} days`;
+  return fmt(iso);
+}
+/** Monday of the week containing iso */
+export function weekStart(iso) { const d = parse(iso); const k = (d.getDay() + 6) % 7; d.setDate(d.getDate() - k); return isoOf(d); }
+
+/* vocab */
+export const PLATFORMS = { instagram: 'IG', tiktok: 'TT', facebook: 'FB', youtube: 'YT', email: 'EM', linkedin: 'LI' };
+export const COLOURS = {
+  butter: { bg: 'var(--butter)', edge: 'var(--butter-deep)', light: false, pat: 'pat-dots' },
+  red: { bg: 'var(--red)', edge: 'var(--red-deep)', light: true, pat: 'pat-lego-red' },
+  cobalt: { bg: 'var(--cobalt)', edge: 'var(--cobalt-deep)', light: true, pat: 'pat-lego' },
+  pink: { bg: 'var(--pink)', edge: 'var(--pink-deep)', light: false, pat: 'pat-scallop' },
+  mint: { bg: 'var(--mint)', edge: 'var(--mint-deep)', light: false, pat: 'pat-mint-lines' },
+  kraft: { bg: 'var(--kraft)', edge: 'var(--kraft-deep)', light: false, pat: 'pat-kraft' },
+};
+export const POST_STATUS = ['idea', 'drafting', 'review', 'scheduled', 'posted'];
+export const POST_TYPES = ['reel', 'carousel', 'static', 'story', 'email', 'video'];
+export const LANES = [
+  { id: 'todo', name: 'To do' },
+  { id: 'doing', name: 'Doing' },
+  { id: 'review', name: 'With client' },
+  { id: 'done', name: 'Done' },
+];
+export const uid = () => Math.random().toString(36).slice(2, 9);
+
+/* money */
+export function peso(n, compact) {
+  const v = Math.round(Number(n) || 0);
+  if (compact && Math.abs(v) >= 1000) { const k = v / 1000; return `₱${k >= 100 ? Math.round(k) : k.toFixed(k % 1 ? 1 : 0)}k`; }
+  return `₱${v.toLocaleString('en-US')}`;
+}
+export const monthKey = (iso) => iso.slice(0, 7);
+export function monthLabel(key, short) { const [y, m] = key.split('-').map(Number); return short ? MONTHS[m - 1].slice(0, 3) : `${MONTHS[m - 1]} ${y}`; }
+export function shiftMonth(key, n) { const [y, m] = key.split('-').map(Number); const d = new Date(y, m - 1 + n, 1); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; }
+export const INVOICE_STATUS = ['draft', 'sent', 'paid'];
+/** what an invoice is right now: a sent invoice past its due date reads as late */
+export const invoiceState = (inv, t = today()) => (inv.status === 'sent' && inv.due < t ? 'late' : inv.status);
+export const COMMISSION_STATUS = ['quoted', 'booked', 'in progress', 'delivered', 'paid'];
+export const EXPENSE_CATS = ['software', 'ads', 'gear', 'travel', 'other'];
+
+/** money for the printed invoice: a currency sign, thousands, decimals only when they exist */
+export function money(v, cur = '₱') {
+  const n = Number(v) || 0;
+  const whole = Number.isInteger(n);
+  return `${cur}${n.toLocaleString('en-US', { minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: 2 })}`;
+}
+export const CURRENCIES = ['₱', '$', '€', '£', 'A$'];
+export function fmtIssued(iso, tz) { const d = parse(iso); return `${MONTHS[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}${tz ? `(${tz})` : ''}`.toUpperCase(); }
