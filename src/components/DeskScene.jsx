@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createDeskScene } from '../desk3d/scene';
 import { Dymo, Ribbon, Sticky, Smiley, SyncLine } from './Scrap';
 
-const LABELS = { today: 'Today', clients: 'Clients', calendar: 'Calendar', board: 'The board', approvals: 'Sign-offs', money: 'Money', brew: 'Brew', projects: 'Projects', campaigns: 'Campaigns', library: 'Library', music: 'Now playing', mail: 'Email', wallet: 'Wallet' };
+const LABELS = { today: 'Today', clients: 'Clients', calendar: 'Calendar', board: 'The board', approvals: 'Sign-offs', money: 'Money', brew: 'Brew', projects: 'Projects', campaigns: 'Campaigns', library: 'Library', music: 'Now playing', mail: 'Email', wallet: 'Wallet', cart: 'The cart' };
 
 export default function DeskScene({ info, infoKey, counts, focused, drink, nowPlaying, account, sync, onPick, onReset }) {
   const canvasRef = useRef(null), sceneRef = useRef(null), labelRefs = useRef({});

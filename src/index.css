@@ -1155,3 +1155,37 @@ button.hrow { cursor: pointer; } button.hrow:hover .name { text-decoration: unde
 .wjar-name { font-family: var(--font-display); text-transform: uppercase; letter-spacing: var(--track-head); font-size: 1.05rem; line-height: 1.1; }
 .wjar .wmeter { background: rgb(252 247 234 / .55); }
 .wcart-group { padding: 10px 18px 2px; font-size: .62rem; font-weight: 700; text-transform: uppercase; letter-spacing: .12em; color: var(--ink-soft); }
+/* ---------- the cart: a mini spreadsheet of the bills ---------- */
+.xl-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; padding: 0 6px; }
+.xl { width: 100%; min-width: 980px; border-collapse: collapse; font-size: .84rem; }
+.xl th, .xl td { border: 1px solid rgb(var(--sh) / .22); padding: 0; height: 38px; vertical-align: middle; }
+.xl th { font-family: var(--font-type); font-size: .62rem; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; color: var(--ink-soft); background: rgb(var(--sh) / .06); padding: 0 8px; text-align: left; height: 32px; white-space: nowrap; }
+.xl th.r, .xl td.r { text-align: right; }
+.xl th.n, .xl td.n { width: 30px; text-align: center; color: var(--ink-faint); font-size: .62rem; font-weight: 700; background: rgb(var(--sh) / .05); }
+.xl th.item { min-width: 170px; }
+.xl th:nth-child(3) { min-width: 100px; }
+.xl th.m, .xl td.m { width: 46px; text-align: center; padding: 0; }
+.xl th.m button { background: none; border: 0; padding: 6px 0; width: 100%; font: inherit; color: inherit; cursor: pointer; }
+.xl th.m.now button { color: var(--cobalt); }
+.xl th.m.cur, .xl td.m.cur { background: rgb(246 215 90 / .3); }
+.xl tfoot td.m { font-size: .62rem; font-weight: 700; color: var(--ink-soft); }
+.xl tbody tr.inc td { background: rgb(159 217 189 / .12); } .xl tbody tr.inc td.m.cur { background: rgb(159 217 189 / .3); }
+.xl tbody tr.done td { color: var(--ink-faint); } .xl tbody tr.done td.item input { text-decoration: line-through; }
+.xl tbody tr.new td { background: rgb(var(--sh) / .03); }
+.xl td input[type=text], .xl td select { width: 100%; height: 36px; border: 0; border-radius: 0; background: transparent; box-shadow: none; padding: 0 8px; font-size: .84rem; font-weight: 600; color: inherit; }
+.xl td input.num { font-family: var(--font-type); font-weight: 700; text-align: right; }
+.xl td input.short { width: 56px; }
+.xl td input:focus, .xl td select:focus { outline: none; box-shadow: inset 0 0 0 2px var(--cobalt); background: var(--core); }
+.xl td input::placeholder { color: var(--ink-faint); font-weight: 400; }
+.xl td select { appearance: none; -webkit-appearance: none; font-size: .74rem; font-family: var(--font-type); font-weight: 700; cursor: pointer; padding-right: 8px; }
+.xl td .x { background: none; border: 0; padding: 0 8px; font-size: .7rem; cursor: pointer; } .xl td .x:hover { color: var(--red); }
+.xl td .faint { padding: 0 8px; }
+.xl .tick { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border: 0; border-radius: 5px 6px 5px 7px; background: var(--paper), var(--core); box-shadow: inset 0 0 0 1.4px rgb(var(--sh) / .5); cursor: pointer; font-family: var(--font-type); font-weight: 700; font-size: .8rem; color: var(--core); padding: 0; }
+.xl .tick:hover { box-shadow: inset 0 0 0 1.6px var(--cobalt); }
+.xl .tick.paid { background: var(--paper), var(--cobalt); box-shadow: 1px 1px 0 var(--cobalt-deep); }
+.xl .tick.got { background: var(--paper), var(--mint-deep); box-shadow: 1px 1px 0 rgb(var(--sh) / .5); }
+.xl .tick.late { box-shadow: inset 0 0 0 1.6px var(--red); color: var(--red); }
+.xl .tick.off { display: inline-block; width: 24px; height: 24px; border-radius: 6px; background: repeating-linear-gradient(135deg, transparent 0 3px, rgb(var(--sh) / .12) 3px 4px); }
+.xl .display { font-family: var(--font-display); text-transform: uppercase; letter-spacing: var(--track-head); padding: 0 8px; }
+.xl tfoot td { background: rgb(246 215 90 / .14); border-top: 2px solid rgb(var(--sh) / .5); }
+.xl tfoot td.r { padding: 0 8px; }

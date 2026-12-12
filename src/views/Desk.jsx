@@ -157,8 +157,8 @@ export default function Desk({ state, dispatch, openClient, openPost, setView })
           {walletUsed && (
             <Paper pad className="rel rise d5">
               <div className="row between mb">
-                <Ribbon size="sm" colour="cobalt" tilt={-1}>The wallet this week</Ribbon>
-                <Btn size="sm" onClick={() => setView('wallet')}>open it →</Btn>
+                <Ribbon size="sm" colour="cobalt" tilt={-1}>Money this week</Ribbon>
+                <span className="row" style={{ gap: 6 }}><Btn size="sm" onClick={() => setView('cart')}>the cart →</Btn><Btn size="sm" onClick={() => setView('wallet')}>the wallet →</Btn></span>
               </div>
               {coming.length === 0 && !wOver && <div className="hand big muted">no bills in the next 7 days.</div>}
               <div className="col" style={{ gap: 7 }}>

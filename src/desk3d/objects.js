@@ -1,7 +1,7 @@
 // The desk, seen from the chair: a cream paper wall, a kraft desk top, the brand's cobalt cutting mat, and everything on
 // it built from printed card (reference: nushroomsdesk, a photographed desk you tap). Six objects are the navigation:
 // the laptop (today), the file box (clients), the wall calendar, the cork board, the in-tray (sign-offs) and the ledger
-// stack (money), the wallet (Sean's own money); the rest is dressing (lamp, mug, pen pot, flowers, a closed notebook, sticky notes, the name tag,
+// stack (money), the wallet (Sean's own money), the cart (his bills); the rest is dressing (lamp, mug, pen pot, flowers, a closed notebook, sticky notes, the name tag,
 // stickers on the wall, scraps). Prints are made once from the data handed in.
 import * as THREE from 'three';
 import { printCard, rng, shade, rgba } from './lib/paperkit-2d.js';
@@ -495,6 +495,59 @@ function buildWallet(paper, info) {
   return { group: g, anchorY: stackH + COVER_T + 0.7, anchorZ: -0.6, view: { y: 0.3, z: 0.3, dist: 10, pitch: 0.62, yaw: -0.08 } };
 }
 
+/** the cart: a red card basket on the mat with a cream handle over it and the month's bills poking out as slips; a
+ *  tag at its foot says what is still to pay. Sean's bills and instalments, their own sheet. */
+function buildCart(paper, info) {
+  const g = new THREE.Group();
+  const W = 3.4, D = 2.6, wallH = 1.25;
+  const c = info.cart || {};
+  g.add(flatCard(paper, rectC(W, D), (P) => { base(P, C.redDeep, { speck: 0.5 }); }, { seed: 440, pxPerUnit: 32, back: false }));
+  const wallPaint = (label) => (P) => {
+    base(P, C.red, { light: LIGHT_STAND });
+    speckle(P, C.core, { n: 40, r: 0.02, alpha: 0.25 });
+    // the basket's weave: two rows of cream slots
+    P.draw((g2) => { g2.fillStyle = C.core; g2.globalAlpha = 0.32; for (let r = 0; r < 2; r++) for (let x = -W / 2 + 0.25; x < W / 2 - 0.3; x += 0.42) g2.fillRect(x, 0.22 + r * 0.46, 0.28, 0.18); });
+    if (label) text(P, 'THE CART', 0, 0.98, { size: 0.36, font: FONT.display, weight: '700', color: C.core, align: 'center', spacing: 0.01 });
+  };
+  const front = standCard(paper, [[-W / 2, 0], [W / 2, 0], [W / 2, wallH], [-W / 2, wallH]], wallPaint(true), { seed: 441, pxPerUnit: 56, back: 'mirror' }); front.position.z = D / 2 - 0.03;
+  const back = standCard(paper, [[-W / 2, 0], [W / 2, 0], [W / 2, wallH], [-W / 2, wallH]], wallPaint(false), { seed: 442, pxPerUnit: 32, back: 'mirror' }); back.position.z = -D / 2 + 0.03; back.rotation.y = Math.PI;
+  const side = [[-D / 2, 0], [D / 2, 0], [D / 2, wallH], [-D / 2, wallH]];
+  const left = standCard(paper, side, wallPaint(false), { seed: 443, pxPerUnit: 32, back: 'mirror' }); left.position.x = -W / 2 + 0.03; left.rotation.y = -Math.PI / 2;
+  const right = standCard(paper, side, wallPaint(false), { seed: 444, pxPerUnit: 32, back: 'mirror' }); right.position.x = W / 2 - 0.03; right.rotation.y = Math.PI / 2;
+  g.add(front, back, left, right);
+  // the handle: a cream arch standing on the rim, across the middle
+  const arch = [];
+  for (let i = 0; i <= 14; i++) { const a = Math.PI - (i / 14) * Math.PI; arch.push([1.55 * Math.cos(a), 1.5 * Math.sin(a)]); }
+  for (let i = 14; i >= 0; i--) { const a = Math.PI - (i / 14) * Math.PI; arch.push([1.3 * Math.cos(a), 1.22 * Math.sin(a)]); }
+  const handle = standCard(paper, arch, (P) => { base(P, C.core, { light: LIGHT_STAND, felt: 0.4 }); P.draw((g2) => { g2.strokeStyle = C.red; g2.globalAlpha = 0.5; g2.lineWidth = 0.03; g2.setLineDash([0.1, 0.08]); g2.beginPath(); for (let i = 0; i <= 28; i++) { const a = Math.PI - (i / 28) * Math.PI; const x = 1.42 * Math.cos(a), y = 1.36 * Math.sin(a); if (i) g2.lineTo(x, y); else g2.moveTo(x, y); } g2.stroke(); }); }, { seed: 445, pxPerUnit: 56, back: 'mirror', thickness: 0.08 });
+  handle.position.y = wallH - 0.02; handle.position.z = 0;
+  g.add(handle);
+  // the bills, as slips standing in the basket (the first three unpaid this month, or a note that it is empty)
+  const slips = (c.slips && c.slips.length ? c.slips : [{ name: 'nothing to pay', amount: '' }]).slice(0, 3);
+  slips.forEach((s, i) => {
+    const sw = 1.5, sh = 1.9;
+    const slip = standCard(paper, [[-sw / 2, 0], [sw / 2, 0], [sw / 2, sh], [-sw / 2, sh]], (P) => {
+      base(P, [C.core, C.butterLight, C.cream][i % 3], { light: LIGHT_STAND, felt: 0.3 });
+      P.draw((g2) => { g2.strokeStyle = C.ink; g2.globalAlpha = 0.25; g2.lineWidth = 0.02; g2.beginPath(); for (let y = 0.5; y < sh - 0.1; y += 0.3) { g2.moveTo(-sw / 2 + 0.12, y); g2.lineTo(sw / 2 - 0.12, y); } g2.stroke(); });
+      text(P, clip(s.name, 12).toUpperCase(), 0, sh - 0.4, { size: 0.19, font: FONT.type, weight: '700', color: C.ink, align: 'center', maxW: sw - 0.2 });
+      if (s.amount) text(P, s.amount, 0, sh - 0.85, { size: 0.3, font: FONT.hand, weight: '700', color: s.late ? C.red : C.cobalt, align: 'center' });
+      if (s.due) text(P, `due ${s.due}`, 0, sh - 1.15, { size: 0.15, font: FONT.type, weight: '700', color: C.ink, align: 'center', alpha: 0.7 });
+    }, { seed: 450 + i, pxPerUnit: 64, back: 'mirror', thickness: 0.03 });
+    slip.position.set((i - (slips.length - 1) / 2) * 0.72, 0.05, -0.45 + i * 0.35); slip.rotation.y = (i - 1) * 0.18; slip.rotation.z = (i - 1) * 0.05;
+    g.add(slip);
+  });
+  // the tag at its foot: what is still to pay
+  const tag = flatCard(paper, [[-1.2, -0.5], [0.85, -0.5], [1.2, 0], [0.85, 0.5], [-1.2, 0.5]], (P) => {
+    base(P, C.core, { felt: 0.4 });
+    P.draw((g2) => { g2.fillStyle = C.ink; g2.globalAlpha = 0.8; g2.beginPath(); g2.arc(0.9, 0, 0.08, 0, Math.PI * 2); g2.fill(); });
+    text(P, c.toPay ? 'still to pay' : 'the cart', -1.05, 0.14, { size: 0.19, font: FONT.type, weight: '700', color: C.ink, alpha: 0.8 });
+    text(P, c.toPay || 'all paid', -1.05, -0.28, { size: 0.36, font: FONT.hand, weight: '700', color: c.late ? C.red : C.cobalt, maxW: 1.8 });
+  }, { seed: 460, pxPerUnit: 72, back: false, thickness: 0.05 });
+  tag.position.set(0.2, 0, D / 2 + 0.7); tag.rotation.y = -0.15;
+  g.add(tag);
+  return { group: g, anchorY: wallH + 1.5 + 0.15, anchorZ: 0.4, view: { y: 0.6, z: 0.2, dist: 10.5, pitch: 0.55, yaw: 0.1 } };
+}
+
 /* =============================================================================================================
    dressing: what a desk collects
    ============================================================================================================= */
@@ -939,6 +992,7 @@ const NAV = [
   { id: 'music', build: buildTurntable, x: 21.0, y: 0, z: 2.8, rot: -0.08 },
   { id: 'mail', build: buildMailStack, x: -16.6, y: 0, z: -1.6, rot: 0.12 },
   { id: 'wallet', build: buildWallet, x: -9.0, y: MAT_T, z: 5.2, rot: -0.1 },
+  { id: 'cart', build: buildCart, x: 9.0, y: MAT_T, z: -2.6, rot: 0.12 },
 ];
 
 export function buildDesk(paper, info) {

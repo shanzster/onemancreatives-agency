@@ -42,13 +42,15 @@ Money (`#money`, the ledger) tracks retainers, commissions and expenses; `#invoi
 Wallet (`#wallet`, the kraft bifold on the mat) is Sean's own money, apart from the business: his cards, cash and
 e-wallets with a balance each (tap one to correct it), a ruled page of what went out, came in or moved between them,
 and a monthly budget with per-category limits; the tag on the wallet shows what is in it and the month's spending,
-and the badge counts categories over their limit and bills past due. Two more tabs on the same sheet: utang (who owes
-Sean, one line per amount, stacked under the person; "paid" drops the money into a card) and the cart (bills every
-month and SPayLater instalments with a due day; "paid" ticks the month, counts an instalment down and takes the
-money off the chosen card under bills; "comes in" rows are the regular income, "got it" lands it on the card). Every
-line on all three pages is dated and editable (tap it). Jars are savings with a target, filled by moving money in from
-a card. The Today sheet lists what the cart wants in the next 7 days and who owes; "put the cart on my calendar"
-downloads an .ics of every bill, instalment and income for Google Calendar.
+and the badge counts categories over their limit and bills past due. A second tab, utang: who owes Sean, one line per
+amount, stacked under the person; "paid" drops the money into a card. Jars are savings with a target, filled by moving
+money in from a card. Every line is dated and editable (tap it).
+
+The cart (`#cart`, the red basket on the mat) is a mini spreadsheet of the bills, SPayLater instalments and regular
+income: one row each, typed straight into the cells, then a column per month of the year with a tick where it was
+paid (a bill comes off the chosen card under bills & subs; income lands as "came in"; an instalment counts down).
+The Today sheet lists what the cart wants in the next 7 days and who owes; "put the cart on my calendar" downloads
+an .ics of every bill, instalment and income for Google Calendar.
 
 All changes are kept in `localStorage` (`seans-desk-v1`). "reset demo data" on the pink sticky in the corner of the
 desk puts the mock desk back.
@@ -67,7 +69,8 @@ src/
   components/DeskScene.jsx the 3D desk as a React component: canvas + the HTML labels pinned on the objects
   components/PostChip.jsx, PostSheet.jsx
   views/Desk.jsx (the "Today" sheet), Clients.jsx, ClientDetail.jsx, Calendar.jsx, Board.jsx, Approvals.jsx,
-                          Money.jsx, MoneyCharts.jsx, Invoice.jsx, Wallet.jsx (the cards, the spending page, the budget)
+                          Money.jsx, MoneyCharts.jsx, Invoice.jsx, Wallet.jsx (the cards, the spending page, the budget, utang),
+                          Cart.jsx (the bills as a mini spreadsheet)
   desk3d/scene.js         renderer, paper light + PCSS shadows, the lens (PaperPost), camera glide, pointer:
                           hover / click / drag-pan / wheel + pinch zoom, label projection, GPU quality fallback
   desk3d/objects.js       the mat and every object on it, each a printed paper construction; buildDesk()

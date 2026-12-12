@@ -1,13 +1,12 @@
 // The wallet: Sean's own money, not the business's. The cards in it are the accounts (cash, a card, the bank, an
 // e-wallet) with a balance each, the jars are savings with a target; the spending log is a ruled notebook page of what
 // went out, came in or moved between them (every line dated, every line editable); the budget page beside it shows the
-// month against a limit, by category. Two more tabs: utang (who owes Sean, one line per amount, grouped by person) and
-// the cart (bills, SPayLater instalments and what comes in every month, ticked off month by month, the money leaving
-// or landing on a card as it happens). The ledger (Money) stays the business.
+// month against a limit, by category. A second tab, utang: who owes Sean, one line per amount, grouped by person. The
+// bills live in the cart (their own sheet on the desk); the ledger (Money) stays the business.
 import { useState } from 'react';
 import { Paper, Ribbon, Btn, Dot, Pill, Sticky, Cutout, Headline, Dymo, Circled, Stamp } from '../components/Scrap';
 import StatCard from '../components/StatCard';
-import { today, tilt, peso, fmt, monthKey, monthLabel, shiftMonth, walletBalances, WALLET_CATS, ACCOUNT_KINDS, CART_KINDS, cartDue, cartInMonth, cartIcs } from '../lib/util';
+import { today, tilt, peso, fmt, monthKey, monthLabel, shiftMonth, walletBalances, WALLET_CATS, ACCOUNT_KINDS } from '../lib/util';
 
 const CARD_COLOURS = ['cobalt', 'red', 'butter', 'mint', 'pink', 'kraft'];
 const CAT_WORD = { food: 'food & coffee', transport: 'getting around', bills: 'bills & subs', shopping: 'shopping', fun: 'fun', health: 'health', home: 'home', other: 'other' };
@@ -22,13 +21,12 @@ export default function Wallet({ state, dispatch }) {
   const [month, setMonth] = useState(monthKey(t));
   const [tab, setTab] = useState('wallet');
   const isNow = month === monthKey(t);
-  const { accounts, spends, budget, ious = [], cart = [] } = state;
+  const { accounts, spends, budget, ious = [] } = state;
   const cards = accounts.filter((a) => !isJar(a)), jars = accounts.filter(isJar);
   const byId = Object.fromEntries(accounts.map((a) => [a.id, a]));
   const balances = walletBalances(accounts, spends);
   const total = sum(accounts, (a) => balances[a.id]), inJars = sum(jars, (a) => balances[a.id]);
   const owed = sum(ious.filter((x) => !x.paid));
-  const cartNow = cartInMonth(cart, month), bills = cartNow.filter((x) => x.kind !== 'income'), billsDue = sum(bills), billsPaid = sum(bills.filter((x) => x.paid?.[month]));
 
   /* the month */
   const inMonth = spends.filter((s) => s.date.startsWith(month)).sort((a, b) => b.date.localeCompare(a.date));
@@ -51,16 +49,14 @@ export default function Wallet({ state, dispatch }) {
           <div className="hand big" style={{ color: 'var(--core)', marginTop: 14, marginLeft: 6, textShadow: '1px 1px 0 rgb(58 36 70 / .5)' }}>
             {tab === 'utang'
               ? (owed ? <><span className="hl" style={{ color: 'var(--ink)', textShadow: 'none' }}>{peso(owed)}</span> owed to you by {plural(new Set(ious.filter((x) => !x.paid).map((x) => x.who)).size, 'person')}.</> : <>nobody owes you anything. nice.</>)
-              : tab === 'cart'
-                ? (cartNow.length ? <><span className="hl" style={{ color: 'var(--ink)', textShadow: 'none' }}>{peso(billsDue)}</span> of bills for {monthLabel(month, true)} · {peso(billsPaid)} paid, {peso(billsDue - billsPaid)} to go.</> : <>the cart is empty. put the bills, the SPayLater stuff and what comes in every month in it.</>)
-                : accounts.length === 0
+              : accounts.length === 0
                   ? <>an empty wallet. add a card or some cash to start.</>
                   : <><span className="hl" style={{ color: 'var(--ink)', textShadow: 'none' }}>{peso(total)}</span> across {plural(cards.length, 'card')}{jars.length ? ` and ${plural(jars.length, 'jar')}` : ''} · {peso(spent)} spent in {monthLabel(month, true)}{limit ? <>, {left >= 0 ? `${peso(left)} left of the budget` : `${peso(-left)} over the budget`}</> : ''}</>}
           </div>
         </div>
         <div className="row wrap" style={{ gap: 12 }}>
           <div className="seg" role="tablist" aria-label="Wallet pages">
-            {[['wallet', 'wallet'], ['utang', 'utang'], ['cart', 'the cart']].map(([k, w]) => <button key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{w}{k === 'utang' && owed > 0 && tab !== k ? <span className="faint"> · {peso(owed, true)}</span> : null}</button>)}
+            {[['wallet', 'wallet'], ['utang', 'utang']].map(([k, w]) => <button key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{w}{k === 'utang' && owed > 0 && tab !== k ? <span className="faint"> · {peso(owed, true)}</span> : null}</button>)}
           </div>
           {tab !== 'utang' && <div className="seg monthnav">
             <button type="button" onClick={() => setMonth(shiftMonth(month, -1))} aria-label="Previous month">←</button>
@@ -71,7 +67,6 @@ export default function Wallet({ state, dispatch }) {
       </div>
 
       {tab === 'utang' && <Utang ious={ious} accounts={cards} dispatch={dispatch} />}
-      {tab === 'cart' && <Cart cart={cart} inMonth={cartNow} month={month} accounts={cards} dispatch={dispatch} t={t} />}
       {tab === 'wallet' && <>
       <div className="grid g4">
         <StatCard n={peso(total, true)} label="in the wallet" note={accounts.length ? (inJars ? `${peso(inJars)} of it in the jars` : plural(cards.length, 'card')) : 'nothing in it yet'} tape="check" seed="w1" small />
@@ -519,122 +514,5 @@ function IouLine({ x, accounts, dispatch, onEdit }) {
       <span className="amt" style={{ color: 'var(--red)' }}>{peso(x.amount)}</span>
       <button type="button" className="x type faint" aria-label="Remove" onClick={() => dispatch({ type: 'list/remove', list: 'ious', id: x.id })}>✕</button>
     </div>
-  );
-}
-
-/* ---------- the cart: bills, SPayLater instalments and what comes in, ticked off month by month ---------- */
-function CartForm({ initial, onSubmit, onCancel, label }) {
-  const [d, setD] = useState({ name: '', amount: '', kind: 'bill', day: '', left: '', ...initial, ...(initial ? { amount: String(initial.amount), day: String(initial.day), left: initial.left == null ? '' : String(initial.left) } : {}) });
-  const ok = d.name.trim() && Number(d.amount) > 0;
-  const go = () => {
-    if (!ok) return;
-    onSubmit({ name: d.name.trim(), amount: Number(d.amount), kind: d.kind, day: Math.min(31, Math.max(1, Number(d.day) || 1)), left: d.kind === 'spay' ? Math.max(0, Number(d.left) || (initial ? 0 : 1)) : null });
-    setD({ ...d, name: '', amount: '', day: '', left: '' });
-  };
-  const enter = (e) => { if (e.key === 'Enter') go(); if (e.key === 'Escape' && onCancel) onCancel(); };
-  const ph = { bill: 'wifi, meralco, spotify…', spay: 'what did you buy?', income: 'salary, a retainer, pay yourself…' }[d.kind];
-  return (
-    <>
-      <div className="seg dark" role="tablist" aria-label="What kind" style={{ marginBottom: 8 }}>
-        {Object.entries(CART_KINDS).map(([k, w]) => <button key={k} type="button" role="tab" aria-selected={d.kind === k} className={d.kind === k ? 'on' : ''} onClick={() => setD({ ...d, kind: k })}>{w}</button>)}
-      </div>
-      <div className="wform">
-        <input type="text" value={d.name} placeholder={ph} onChange={(e) => setD({ ...d, name: e.target.value })} onKeyDown={enter} autoFocus={!!onCancel} />
-        <input type="text" inputMode="numeric" value={d.amount} placeholder={d.kind === 'spay' ? '₱ a month' : '₱'} onChange={(e) => setD({ ...d, amount: digits(e.target.value) })} onKeyDown={enter} style={{ flexBasis: 100, fontFamily: 'var(--font-type)', fontWeight: 700 }} />
-        <input type="text" inputMode="numeric" value={d.day} placeholder="day of month" maxLength={2} onChange={(e) => setD({ ...d, day: digits(e.target.value) })} onKeyDown={enter} style={{ flexBasis: 100 }} />
-        {d.kind === 'spay' && <input type="text" inputMode="numeric" value={d.left} placeholder="months left" maxLength={2} onChange={(e) => setD({ ...d, left: digits(e.target.value) })} onKeyDown={enter} style={{ flexBasis: 110 }} />}
-        <Btn size="sm" colour={d.kind === 'income' ? 'butter' : 'cobalt'} onClick={go} disabled={!ok}>{label || (d.kind === 'income' ? 'every month' : 'into the cart')}</Btn>
-        {onCancel && <Btn size="sm" onClick={onCancel}>never mind</Btn>}
-      </div>
-    </>
-  );
-}
-
-function Cart({ cart, inMonth, month, accounts, dispatch, t }) {
-  const [payFrom, setPayFrom] = useState(accounts[0]?.id || '');
-  const [editing, setEditing] = useState(null);
-  const from = accounts.some((a) => a.id === payFrom) ? payFrom : accounts[0]?.id || '';
-  const order = (a, b) => (!!a.paid?.[month] - !!b.paid?.[month]) || cartDue(a, month).localeCompare(cartDue(b, month));
-  const bills = inMonth.filter((x) => x.kind !== 'income').sort(order), income = inMonth.filter((x) => x.kind === 'income').sort(order);
-  const total = sum(bills), paid = sum(bills.filter((x) => x.paid?.[month])), toGo = total - paid;
-  const expected = sum(income), got = sum(income.filter((x) => x.paid?.[month]));
-  const late = bills.filter((x) => !x.paid?.[month] && cartDue(x, month) < t);
-  const spay = cart.filter((x) => x.kind === 'spay' && (x.left ?? 0) > 0), spayOwed = sum(spay, (x) => x.amount * x.left);
-  const done = cart.filter((x) => x.kind === 'spay' && !(x.left > 0) && !x.paid?.[month]);
-  const ics = () => {
-    const blob = new Blob([cartIcs(cart, month)], { type: 'text/calendar' }); const url = URL.createObjectURL(blob);
-    const a = document.createElement('a'); a.href = url; a.download = `the-cart-${month}.ics`; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
-  };
-  const row = (x) => {
-    const when = x.paid?.[month], due = cartDue(x, month), isLate = x.kind !== 'income' && !when && due < t, inc = x.kind === 'income';
-    if (editing === x.id) return (
-      <div key={x.id} className="wlog-edit">
-        <CartForm initial={x} label="save" onCancel={() => setEditing(null)} onSubmit={(patch) => { dispatch({ type: 'list/set', list: 'cart', id: x.id, patch }); setEditing(null); }} />
-      </div>
-    );
-    return (
-      <div key={x.id} className={`wcart-row ${when ? 'paid' : ''} ${isLate ? 'late' : ''}`}>
-        <span className="type wlog-day" style={{ color: isLate ? 'var(--red)' : undefined }}>{due.slice(8)}</span>
-        <button type="button" className="wlog-note asbtn" onClick={() => setEditing(x.id)} title="Fix this one">{x.name}{x.kind === 'spay' && <span className="type faint" style={{ fontSize: '.64rem', marginLeft: 8 }}>{when ? (x.left ? `${plural(x.left, 'month')} left` : 'last one') : `${plural(x.left || 0, 'month')} left`}</span>}</button>
-        <Pill colour={x.kind === 'spay' ? 'butter' : inc ? 'mint' : undefined}>{CART_KINDS[x.kind]}</Pill>
-        <span className="amt" style={{ color: when ? 'var(--ink-faint)' : isLate ? 'var(--red)' : inc ? 'var(--mint-deep)' : 'inherit' }}>{inc ? '+' : ''}{peso(x.amount)}</span>
-        <span className="row" style={{ justifyContent: 'flex-end' }}>
-          {when
-            ? <button type="button" className="wcart-paid" title={`${inc ? 'got it' : 'paid'} ${fmt(when)} · tap to undo`} onClick={() => dispatch({ type: 'cart/unpay', id: x.id, month })}><Stamp size="sm" colour="blue" tilt={-4}>{inc ? 'Got it' : 'Paid'}</Stamp></button>
-            : <Btn size="xs" colour={isLate ? 'red' : inc ? 'butter' : 'cobalt'} onClick={() => dispatch({ type: 'cart/pay', id: x.id, month, accountId: from || null })}>{inc ? (from ? 'got it' : 'mark it') : from ? 'paid' : 'mark paid'}</Btn>}
-        </span>
-        <button type="button" className="x type faint" aria-label="Remove" onClick={() => { if (confirm(`Take ${x.name} out of the cart for good?`)) dispatch({ type: 'list/remove', list: 'cart', id: x.id }); }}>✕</button>
-      </div>
-    );
-  };
-  return (
-    <>
-      <div className="grid g4">
-        <StatCard n={peso(total, true)} label="in the cart" note={bills.length ? `${plural(bills.length, 'bill')} in ${monthLabel(month, true)}` : 'no bills in it'} tape="check" seed="c1" small />
-        <StatCard n={peso(toGo, true)} label="still to pay" note={late.length ? `${plural(late.length, 'bill')} past due` : toGo ? 'none late' : bills.length ? 'all paid. tidy.' : '—'} tape="blue" seed="c2" colour={late.length ? 'red' : toGo ? undefined : bills.length ? 'mint' : undefined} small />
-        <StatCard n={peso(expected, true)} label="coming in" note={income.length ? `${peso(got)} of it landed` : 'nothing regular yet'} tape="dots" seed="c3" colour={got && got >= expected ? 'mint' : undefined} small />
-        <StatCard n={peso(spayOwed, true)} label="SPayLater" note={spay.length ? `${plural(spay.length, 'plan')} still running` : 'no instalments'} tape="yellow" seed="c4" small />
-      </div>
-      <div className="grid wsplit mt2">
-        <Paper className="ledger rel rise d1" style={{ padding: '18px 0 0' }}>
-          <div className="row between sheet-head">
-            <div className="row" style={{ gap: 10 }}><Ribbon size="sm" colour="cobalt" tilt={-1.5}>The cart</Ribbon><span className="type muted">{monthLabel(month)}{inMonth.length ? ' · tap a name to fix it' : ''}</span></div>
-            {accounts.length > 0 && <label className="row type" style={{ gap: 6, fontSize: '.66rem', fontWeight: 700 }}>on <select value={from} onChange={(e) => setPayFrom(e.target.value)} style={{ width: 'auto', fontSize: '.74rem', padding: '.3em .5em' }}>{accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></label>}
-          </div>
-          {inMonth.length === 0 && <div className="hand big muted" style={{ padding: '18px 18px 22px' }}>nothing due in {monthLabel(month)}. put a bill in on the right.</div>}
-          {income.length > 0 && <div className="wcart-group type">coming in</div>}
-          {income.map(row)}
-          {income.length > 0 && bills.length > 0 && <div className="wcart-group type">going out</div>}
-          {bills.map(row)}
-          <div className="wlog-total">
-            <span className="display" style={{ fontSize: '1rem' }}>{monthLabel(month, true)}</span>
-            <span className="type total-split"><b style={{ color: toGo ? 'var(--red)' : 'var(--ink-faint)' }}>{peso(toGo)} to go</b><span className="faint"> · </span><b style={{ color: paid ? 'var(--mint-deep)' : 'var(--ink-faint)' }}>{peso(paid)} paid</b>{expected > 0 && <><span className="faint"> · </span><b style={{ color: 'var(--cobalt)' }}>{peso(expected)} coming in</b></>}</span>
-          </div>
-        </Paper>
-        <div className="col" style={{ gap: 28 }}>
-          <Paper pad className="rel rise d2">
-            <div className="row" style={{ gap: 10, marginBottom: 10 }}><Ribbon size="sm" tilt={1}>Put it in</Ribbon><span className="type muted">a bill, an SPayLater plan, or what comes in</span></div>
-            <CartForm onSubmit={(item) => dispatch({ type: 'list/add', list: 'cart', item: { ...item, paid: {} } })} />
-            <div className="hand muted" style={{ fontSize: '1rem', marginTop: 10 }}>{accounts.length ? 'tap paid (or got it) and the money moves on the card picked above; bills file under bills & subs.' : 'add a card on the wallet tab and paying a bill will take it off that card.'}</div>
-          </Paper>
-          {cart.length > 0 && (
-            <Paper pad className="rel rise d3">
-              <div className="row between wrap" style={{ gap: 8 }}>
-                <div><Dymo tilt={-1}>reminders</Dymo><div className="hand muted" style={{ fontSize: '1rem', marginTop: 6 }}>every bill and instalment as a calendar file: open it on the iPad and Google Calendar takes it.</div></div>
-                <Btn size="sm" onClick={ics}>put the cart on my calendar</Btn>
-              </div>
-            </Paper>
-          )}
-          {spay.length > 0 && (
-            <Paper pad className="rel rise d4">
-              <div className="row between" style={{ marginBottom: 6 }}><Dymo tilt={-1}>SPayLater</Dymo><span className="type faint" style={{ fontSize: '.66rem' }}>{peso(spayOwed)} still to pay</span></div>
-              {spay.map((x) => <div key={x.id} className="row between type" style={{ fontSize: '.76rem', padding: '5px 0', borderTop: '1px solid rgb(var(--sh) / .12)' }}><span style={{ fontWeight: 700 }}>{x.name}</span><span><span className="muted">{peso(x.amount)} × {x.left}</span> <b>{peso(x.amount * x.left)}</b></span></div>)}
-            </Paper>
-          )}
-          {done.length > 0 && <div className="hand muted" style={{ fontSize: '1rem' }}>fully paid: {done.map((x) => x.name).join(', ')}. they stay in the cart's history; ✕ takes them out.</div>}
-          <Sticky colour="butter" tilt={-1} className="rise d5" style={{ fontSize: '1.05rem', padding: '18px 16px 14px' }}>bills on the 1st, SPay on the 15th. pay the cart before the fun money.</Sticky>
-        </div>
-      </div>
-    </>
   );
 }
