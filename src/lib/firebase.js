@@ -8,15 +8,18 @@ import { initializeApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword, updateProfile, signOut as fbSignOut, onAuthStateChanged } from 'firebase/auth';
 import { initializeFirestore, persistentLocalCache, collection, doc, getDocs, writeBatch } from 'firebase/firestore';
 
+// the project's web config comes from .env.local (see .env.example); Vite inlines VITE_* values at build time
+const env = import.meta.env;
 const firebaseConfig = {
-  apiKey: 'AIzaSyBXsWrrNAdP2AaoVB59G10X7G5QIcLcmYg',
-  authDomain: 'onemancreatives.firebaseapp.com',
-  projectId: 'onemancreatives',
-  storageBucket: 'onemancreatives.firebasestorage.app',
-  messagingSenderId: '412774488110',
-  appId: '1:412774488110:web:ed2d5a53c23c1a47aa27bf',
-  measurementId: 'G-6860XX4SD0',
+  apiKey: env.VITE_FIREBASE_API_KEY,
+  authDomain: env.VITE_FIREBASE_AUTH_DOMAIN,
+  projectId: env.VITE_FIREBASE_PROJECT_ID,
+  storageBucket: env.VITE_FIREBASE_STORAGE_BUCKET,
+  messagingSenderId: env.VITE_FIREBASE_MESSAGING_SENDER_ID,
+  appId: env.VITE_FIREBASE_APP_ID,
+  measurementId: env.VITE_FIREBASE_MEASUREMENT_ID,
 };
+if (!firebaseConfig.apiKey || !firebaseConfig.projectId) console.warn('firebase: no config in .env.local, sign-in and sync will not work (copy .env.example to .env.local)');
 
 const app = initializeApp(firebaseConfig);
 export const auth = getAuth(app);
