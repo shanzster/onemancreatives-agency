@@ -684,7 +684,7 @@ textarea { font-family: var(--font-hand); font-size: 1.2rem; line-height: 1.15; 
 .overlay { position: fixed; inset: 0; z-index: 10; overflow: auto; animation: fade-in .35s ease both; }
 /* the wash under a sheet lives on its own fixed layer (a scrolling container's backdrop-filter is unreliable in Chrome) */
 .overlay-back { position: fixed; inset: 0; z-index: -1; pointer-events: none; background: rgb(43 33 64 / .74); backdrop-filter: blur(30px) saturate(.4); -webkit-backdrop-filter: blur(30px) saturate(.4); }
-.overlay .main { max-width: 1360px; margin: 0 auto; padding: 72px 36px 90px; }
+.overlay .main { max-width: 1360px; margin: 0 auto; padding: 72px 36px 150px; }   /* room at the foot for the one man */
 .overlay-bar { position: fixed; top: 16px; left: 22px; z-index: 12; }
 @media (max-width: 900px) { .overlay .main { padding: 66px 14px 60px; } .overlay-bar { top: 10px; left: 12px; } }
 @media (prefers-reduced-motion: reduce) { .overlay { animation: none; } }
@@ -949,3 +949,87 @@ textarea.field.code { font-family: var(--font-type); font-size: .74rem; line-hei
   .key-wrap { top: 46%; }
 }
 @media (prefers-reduced-motion: reduce) { .key-wrap, .key-err, .login.stage-leaving { animation: none; } .key, .key.turning { transition: none; } }
+
+/* ---------------------------------------------------------------------------------------------------------------
+   MONEY, THE ANALYTICS TAB (src/views/MoneyCharts.jsx): paper-cut charts. Marks thin, ends rounded 4px at the data
+   end, 2px cream gaps, hairline grid, text in ink tokens, a paper tooltip on hover, the numbers as a table below.
+   --------------------------------------------------------------------------------------------------------------- */
+.chart-card { padding-top: 28px; }
+.chart { position: relative; }
+.chart svg { display: block; overflow: visible; }
+.chart svg text { font-family: var(--font-type); font-size: 10.5px; fill: var(--ink-soft); }
+.chart svg text.cur { fill: var(--ink); font-weight: 700; }
+.chart svg text.end, .chart svg text.cap { fill: var(--ink); font-weight: 700; font-size: 10.5px; }
+.chart svg text.row-lbl { fill: var(--ink); font-weight: 700; }
+.chart svg text.ref-lbl { fill: var(--ink-soft); font-size: 9.5px; }
+.chart .grid-line { stroke: rgb(var(--sh) / .14); stroke-width: 1; }
+.chart .axis { stroke: rgb(var(--sh) / .45); stroke-width: 1.2; }
+.chart .line { fill: none; stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round; }
+.chart .line.cobalt { stroke: var(--cobalt); } .chart .line.red { stroke: var(--red); }
+.chart .dot { stroke: var(--core); stroke-width: 2; } .chart .dot.cobalt { fill: var(--cobalt); } .chart .dot.red { fill: var(--red); }
+.chart .col { stroke: var(--core); stroke-width: 1; } .chart .col.cobalt { fill: var(--cobalt); } .chart .col.cobalt.light { fill: var(--cobalt-light); } .chart .col.red { fill: var(--red); }
+.chart g:hover .col { filter: brightness(1.08); }
+.chart .future { fill: rgb(252 247 234 / .55); pointer-events: none; }
+.chart .crosshair { stroke: rgb(var(--sh) / .5); stroke-width: 1; stroke-dasharray: 3 3; pointer-events: none; }
+.chart .ref { stroke: var(--ink-soft); stroke-width: 1.5; stroke-dasharray: 6 4; }
+.chart .stem { stroke: rgb(var(--sh) / .22); stroke-width: 1.5; }
+.chart-tip { position: absolute; z-index: 6; pointer-events: none; transform: translate(14px, -50%); background: var(--paper), var(--core); padding: 8px 11px; border-radius: 6px 8px 6px 9px; box-shadow: var(--cut), var(--cast); font-size: .72rem; white-space: nowrap; color: var(--ink); animation: pop .18s var(--paper-up) both; }
+.chart-tip .head { font-weight: 700; margin-bottom: 2px; }
+.chart-tip .type { font-size: .7rem; }
+.chart-table { margin-top: 12px; }
+.chart-table summary { cursor: pointer; font-size: .66rem; color: var(--cobalt); text-decoration: underline; text-decoration-style: dotted; list-style: none; }
+.chart-table table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: .74rem; }
+.chart-table th { font-family: var(--font-type); font-size: .62rem; text-transform: uppercase; letter-spacing: .08em; text-align: left; color: var(--ink-soft); padding: 4px 6px; border-bottom: 1.5px dashed rgb(var(--sh) / .35); }
+.chart-table td { padding: 4px 6px; border-bottom: 1px solid rgb(var(--sh) / .1); }
+.hbars { display: flex; flex-direction: column; gap: 8px; }
+.hrow { display: grid; grid-template-columns: minmax(84px, 128px) 1fr 62px; align-items: center; gap: 10px; background: none; border: 0; padding: 0; font: inherit; color: inherit; text-align: left; width: 100%; }
+button.hrow { cursor: pointer; } button.hrow:hover .name { text-decoration: underline; text-decoration-style: dotted; }
+.hrow .name { font-weight: 700; font-size: .84rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hrow .track { display: block; height: 18px; background: rgb(var(--sh) / .07); border-radius: 3px; }
+.hrow .track i { display: block; height: 100%; border-radius: 0 4px 4px 0; min-width: 3px; position: relative; overflow: hidden; }
+.hrow .track i b { position: absolute; right: 0; top: 0; bottom: 0; background: repeating-linear-gradient(135deg, rgb(252 247 234 / .55) 0 3px, transparent 3px 7px); }
+.hrow .val { font-size: .74rem; font-weight: 700; text-align: right; }
+@media (max-width: 900px) { .analytics .g2 { grid-template-columns: 1fr; } .analytics .g4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* ---------------------------------------------------------------------------------------------------------------
+   THE ONE MAN (src/components/PaperPal.jsx): a floating cut-paper head, bottom-left, and his paper chat sheet.
+   --------------------------------------------------------------------------------------------------------------- */
+.pal { position: fixed; left: 22px; bottom: 18px; z-index: 15; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.pal-head { position: relative; background: none; border: 0; padding: 0 0 12px; cursor: pointer; width: 104px; height: 130px; }
+.pal-svg { width: 104px; height: 118px; }
+.pal-svg { position: relative; z-index: 1; display: block; animation: pal-float 4.4s ease-in-out infinite; transform-origin: 50% 90%; transition: transform .25s var(--paper-up); filter: drop-shadow(2px 4px 3px rgb(58 36 70 / .28)); }
+.pal-head:hover .pal-svg { animation-play-state: paused; transform: translateY(-6px) rotate(-6deg) scale(1.04); }
+.pal.open .pal-svg { animation: pal-bob 3s ease-in-out infinite; }
+.pal-shadow { position: absolute; left: 50%; bottom: 2px; width: 70px; height: 12px; margin-left: -35px; border-radius: 50%; background: rgb(58 36 70 / .28); filter: blur(3px); animation: pal-shadow 4.4s ease-in-out infinite; }
+.pal-head:hover .pal-shadow { animation-play-state: paused; transform: scale(.8); opacity: .7; }
+@keyframes pal-float { 0%, 100% { transform: translateY(0) rotate(-1.5deg); } 50% { transform: translateY(-9px) rotate(1.5deg); } }
+@keyframes pal-bob { 0%, 100% { transform: translateY(-2px) rotate(0); } 50% { transform: translateY(-6px) rotate(0); } }
+@keyframes pal-shadow { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(.78); opacity: .65; } }
+.pal .eyes { transition: transform .3s ease; transform-box: fill-box; transform-origin: center; }
+.pal .eyes.blink { transform: scaleY(.1); transition: transform .06s; }
+.pal .brows path { transition: d .3s ease, transform .3s ease; transform-box: fill-box; transform-origin: center; }
+.pal.thinking .brow.r { transform: translateY(-4px) rotate(-8deg); }
+.pal.talking .brows { transform: translateY(-1px); }
+.pal-nudge { position: relative; margin-left: 96px; padding: 10px 28px 8px 14px; font-size: 1.05rem; animation: pop .4s var(--paper-up) .8s both; max-width: 220px; }
+.pal-nudge::after { content: ''; position: absolute; left: -8px; bottom: 10px; width: 14px; height: 14px; background: inherit; transform: rotate(45deg); box-shadow: -1px 1px 0 rgb(var(--sh) / .5); }
+.pal-nudge button { position: absolute; right: 6px; top: 4px; background: none; border: 0; font-size: .8rem; cursor: pointer; color: var(--ink-soft); }
+.pal-panel { position: relative; width: min(380px, calc(100vw - 32px)); max-height: min(72vh, 640px); display: flex; flex-direction: column; padding: 22px 0 0; margin-left: 10px; }
+.pal-head-row { padding: 0 14px 10px 14px; }
+.pal-fold { background: none; border: 0; font-size: .66rem; color: var(--cobalt); text-decoration: underline; text-decoration-style: dotted; cursor: pointer; }
+.pal-list { overflow: auto; padding: 4px 14px 10px; display: flex; flex-direction: column; gap: 10px; min-height: 160px; }
+.pal-empty { padding: 6px 2px; }
+.pal-msg { display: flex; }
+.pal-msg.user { justify-content: flex-end; }
+.pal-msg.user .sticky { max-width: 82%; padding: 12px 14px 10px; font-size: 1rem; font-family: var(--font-ui); transform: rotate(var(--tilt, 1deg)); }
+.pal-card { max-width: 90%; padding: 12px 14px; font-size: .9rem; line-height: 1.4; }
+.pal-msg.err .pal-card { color: var(--red); }
+.pal-text { white-space: pre-wrap; }
+.pal-text .caret { color: var(--red); animation: fade-in .6s steps(2) infinite alternate; }
+.pal-msg.thinking { align-items: center; gap: 8px; padding-left: 6px; color: var(--ink-soft); }
+.pal .dots { display: inline-flex; gap: 4px; } .pal .dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--cobalt); animation: pal-dot 1s ease-in-out infinite; } .pal .dots i:nth-child(2) { animation-delay: .15s; } .pal .dots i:nth-child(3) { animation-delay: .3s; }
+@keyframes pal-dot { 0%, 100% { transform: translateY(0); opacity: .5; } 50% { transform: translateY(-4px); opacity: 1; } }
+.pal-form { display: flex; gap: 8px; padding: 10px 14px 14px; border-top: 1.5px dashed rgb(var(--sh) / .3); }
+.pal-form .field { flex: 1; }
+@media (max-width: 640px) { .pal { left: 10px; bottom: 10px; } .pal-head { width: 84px; height: 108px; } .pal-svg { width: 84px; height: 95px; } .pal-nudge { margin-left: 70px; font-size: .95rem; } .pal-panel { margin-left: 0; max-height: 60vh; } }
+@media (prefers-reduced-motion: reduce) { .pal-svg, .pal-shadow, .pal .dots i { animation: none; } }
+@media print { .pal { display: none; } }

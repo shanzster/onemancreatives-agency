@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { Paper, Ribbon, Btn, Dot, Pill, Stamp, Sticky, Star, Cutout, Headline, Dymo, Staple, Tape, Ticket, MTape, Postage, Bang, Heart } from '../components/Scrap';
 import StatCard from '../components/StatCard';
+import Analytics from './MoneyCharts';
 import { today, fmt, dueWord, tilt, peso, monthKey, monthLabel, shiftMonth, invoiceState, COMMISSION_STATUS, EXPENSE_CATS, daysBetween } from '../lib/util';
 
 const INV_STAMP = { draft: ['Draft', 'ink'], sent: ['Sent', 'blue'], late: ['Late', ''], paid: ['Paid', 'blue'] };
@@ -14,6 +15,7 @@ const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 export default function Money({ state, dispatch, openClient, openInvoice }) {
   const t = today();
   const [month, setMonth] = useState(monthKey(t));
+  const [tab, setTab] = useState('ledger');   // the ledger (invoices, jobs, the receipt) or the charts
   const byId = Object.fromEntries(state.clients.map((c) => [c.id, c]));
   const isNow = month === monthKey(t);
 
@@ -57,7 +59,10 @@ export default function Money({ state, dispatch, openClient, openInvoice }) {
             {monthLabel(month)}: <span className="hl" style={{ color: 'var(--ink)', textShadow: 'none' }}>{peso(collected)} in</span>, {peso(owed)} still owed, {peso(spent)} out
           </div>
         </div>
-        <div className="row" style={{ gap: 8 }}>
+        <div className="row wrap" style={{ gap: 8 }}>
+          <Btn size="sm" active={tab === 'ledger'} onClick={() => setTab('ledger')}>the ledger</Btn>
+          <Btn size="sm" active={tab === 'charts'} onClick={() => setTab('charts')}>the charts</Btn>
+          <span style={{ width: 8 }} />
           <Btn size="sm" onClick={() => setMonth(shiftMonth(month, -1))} aria-label="Previous month">←</Btn>
           <Ribbon size="sm" colour="ink" tilt={-1}>{monthLabel(month)}</Ribbon>
           <Btn size="sm" onClick={() => setMonth(shiftMonth(month, 1))} aria-label="Next month">→</Btn>
@@ -65,6 +70,8 @@ export default function Money({ state, dispatch, openClient, openInvoice }) {
         </div>
       </div>
 
+      {tab === 'charts' && <Analytics state={state} month={month} byId={byId} openClient={openClient} setMonth={(m) => { setMonth(m); setTab('ledger'); }} />}
+      {tab === 'ledger' && <>
       <div className="grid g4">
         <StatCard n={peso(billed, true)} label="billed" note={`${plural(invs.length, 'invoice')} · ${plural(jobsPaid.length + jobsDue.length, 'job')}`} tape="check" seed="m1" small />
         <StatCard n={peso(collected, true)} label="collected" note={`${Math.round(billed ? (collected / billed) * 100 : 0)}% of what's billed`} tape="blue" seed="m2" colour="mint" small />
@@ -182,6 +189,7 @@ export default function Money({ state, dispatch, openClient, openInvoice }) {
           </div>
         </div>
       </div>
+      </>}
     </div>
   );
 }

@@ -4,6 +4,7 @@ import DeskScene from './components/DeskScene';
 import Notebook from './components/Notebook';
 import PostSheet from './components/PostSheet';
 import Login from './components/Login';
+import PaperPal from './components/PaperPal';
 import { Btn, Arrow } from './components/Scrap';
 import Desk from './views/Desk';
 import Clients from './views/Clients';
@@ -156,6 +157,7 @@ export default function App() {
           </main>
         </div>
       )}
+      {gate === 'in' && <PaperPal state={state} setView={(v) => setView(v)} />}
       {sheet?.type === 'post' && <PostSheet state={state} dispatch={dispatch} sheet={sheet} onClose={() => setSheet(null)} openClient={openClient} />}
     </div>
   );
