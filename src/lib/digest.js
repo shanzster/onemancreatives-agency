@@ -1,6 +1,6 @@
 // What the paper head knows about the desk: a compact digest of today's data (names, amounts, dates), never the
 // email bodies or screenshots. Rebuilt for every question so it is always current. Kept under ~12k characters.
-import { today, invoiceState, daysBetween, monthKey, shiftMonth, addDays, weekStart, walletBalances } from './util';
+import { today, invoiceState, daysBetween, monthKey, shiftMonth, addDays, weekStart, walletBalances, cartInMonth, cartDue } from './util';
 
 const sum = (list, f = (x) => x.amount) => list.reduce((a, x) => a + (Number(f(x)) || 0), 0);
 const take = (list, n) => list.slice(0, n);
@@ -30,6 +30,9 @@ export function deskDigest(state) {
     total: Math.round(Object.values(bal).reduce((a, b) => a + b, 0)),
     spentThisMonth: sum(wOut), byCategory: wCat, cameInThisMonth: sum((state.spends || []).filter((x) => x.kind === 'in' && x.date.startsWith(m))),
     budget: { monthly: state.budget?.monthly || 0, left: (state.budget?.monthly || 0) ? (state.budget.monthly - sum(wOut)) : null, categoryLimits: state.budget?.cats || {} },
+    owedToMe: (state.ious || []).filter((x) => !x.paid).map((x) => ({ who: x.who, amount: x.amount, note: x.note || null, since: x.date })),
+    owedToMeTotal: sum((state.ious || []).filter((x) => !x.paid)),
+    cartThisMonth: cartInMonth(state.cart || [], m).map((x) => ({ name: x.name, kind: x.kind, amount: x.amount, due: cartDue(x, m), paid: !!x.paid?.[m], ...(x.kind === 'spay' ? { instalmentsLeft: x.left } : {}) })),
     recent: take([...(state.spends || [])].sort((a, b) => b.date.localeCompare(a.date)), 12).map((x) => ({ date: x.date, kind: x.kind, amount: x.amount, note: x.note, cat: x.cat, account: (state.accounts || []).find((a) => a.id === x.accountId)?.name || null })),
   };
   return {

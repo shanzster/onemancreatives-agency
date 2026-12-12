@@ -23,7 +23,7 @@ import Mail from './views/Mail';
 import Wallet from './views/Wallet';
 import { useSpotify } from './lib/spotify';
 import { useAuth } from './lib/firebase';
-import { today, fmt, weekStart, addDays, invoiceState, dueWord, peso, parse, LANES, walletBalances, WALLET_CATS } from './lib/util';
+import { today, fmt, weekStart, addDays, invoiceState, dueWord, peso, parse, LANES, walletBalances, WALLET_CATS, cartInMonth, cartDue } from './lib/util';
 
 const VIEWS = ['desk', 'today', 'clients', 'client', 'calendar', 'board', 'approvals', 'money', 'invoice', 'brew', 'projects', 'campaigns', 'library', 'music', 'mail', 'wallet'];
 // which object on the desk a view lives in (the camera glides to it while the view is open)
@@ -81,7 +81,7 @@ export default function App() {
     mail: state.emails.filter((e) => e.status === 'scheduled').length,
     library: state.looms.filter((l) => !l.watched).length,
     // the wallet: the month's categories over their limit, plus one when the month itself is over its limit
-    wallet: (() => { const m = t.slice(0, 7), out = state.spends.filter((s) => s.kind === 'out' && s.date.startsWith(m)); const spent = (c) => out.filter((s) => !c || s.cat === c).reduce((a, s) => a + s.amount, 0); return WALLET_CATS.filter((c) => (state.budget.cats?.[c] || 0) > 0 && spent(c) > state.budget.cats[c]).length + (state.budget.monthly > 0 && spent() > state.budget.monthly ? 1 : 0); })(),
+    wallet: (() => { const m = t.slice(0, 7), out = state.spends.filter((s) => s.kind === 'out' && s.date.startsWith(m)); const spent = (c) => out.filter((s) => !c || s.cat === c).reduce((a, s) => a + s.amount, 0); const late = cartInMonth(state.cart, m).filter((x) => !x.paid?.[m] && cartDue(x, m) < t).length; return late + WALLET_CATS.filter((c) => (state.budget.cats?.[c] || 0) > 0 && spent(c) > state.budget.cats[c]).length + (state.budget.monthly > 0 && spent() > state.budget.monthly ? 1 : 0); })(),
   }), [state, t]);
 
   // what the desk's prints show (the notebook, the calendar, the board cards, the envelopes, the receipt)

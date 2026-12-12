@@ -17,6 +17,20 @@ export const LOOMS = [];
 export const ACCOUNTS = [];
 export const SPENDS = [];
 export const BUDGET = { monthly: 0, cats: {} };
+/* utang: who owes Sean money (one line per amount, grouped by person on the page) */
+export const IOUS = [];
+/* the cart: bills and SPayLater instalments, ticked off month by month */
+export const CART = [];
+/** what Sean was owed when the utang page was made (2026-12-13): loaded once into a desk saved before the page
+ *  existed, never into a fresh or cleared one */
+export const IOU_STARTER = () => [
+  { who: 'Stacy', amount: 5500, note: 'general utang' },
+  { who: 'Marlon', amount: 2500, note: 'wifi' },
+  { who: 'Janice', amount: 2281, note: 'Shopee' },
+  { who: 'Janice', amount: 20000, note: '' },
+  { who: 'Ate Lyn', amount: 189, note: '' }, { who: 'Ate Lyn', amount: 166, note: '' }, { who: 'Ate Lyn', amount: 385, note: '' }, { who: 'Ate Lyn', amount: 310, note: '' },
+  { who: 'Michaela', amount: 1500, note: '' },
+].map((x, i) => ({ id: `iou-2026-12-13-${i}`, date: '2026-12-13', paid: null, ...x }));
 
 /* ---------- the sender (printed at the foot of every invoice) ---------- */
 export const PROFILE = {

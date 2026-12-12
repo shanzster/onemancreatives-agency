@@ -25,7 +25,7 @@ const app = initializeApp(firebaseConfig);
 export const auth = getAuth(app);
 export const db = initializeFirestore(app, { localCache: persistentLocalCache() });
 
-export const LIST_KEYS = ['clients', 'posts', 'tasks', 'approvals', 'notes', 'invoices', 'commissions', 'expenses', 'projects', 'campaigns', 'reading', 'looms', 'accounts', 'spends'];
+export const LIST_KEYS = ['clients', 'posts', 'tasks', 'approvals', 'notes', 'invoices', 'commissions', 'expenses', 'projects', 'campaigns', 'reading', 'looms', 'accounts', 'spends', 'ious', 'cart'];
 const META_KEYS = ['profile', 'audiences', 'budget', 'version'];
 const clean = (v) => JSON.parse(JSON.stringify(v ?? null));   // Firestore refuses undefined
 

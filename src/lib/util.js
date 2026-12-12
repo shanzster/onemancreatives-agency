@@ -96,6 +96,11 @@ export function fmtIssued(iso, tz) { const d = parse(iso); return `${MONTHS[d.ge
 /* the wallet: personal money (where it sits, what goes out, the month's budget); the ledger above is the business */
 export const ACCOUNT_KINDS = { cash: 'cash', card: 'card', bank: 'bank', ewallet: 'e-wallet' };
 export const WALLET_CATS = ['food', 'transport', 'bills', 'shopping', 'fun', 'health', 'home', 'other'];
+export const CART_KINDS = { bill: 'bill', spay: 'SPayLater' };
+/** the date a cart item falls due in a month (its day, or the month's last day when the month is shorter) */
+export function cartDue(item, month) { const [y, m] = month.split('-').map(Number); const last = new Date(y, m, 0).getDate(); return `${month}-${pad(Math.min(Math.max(1, Number(item.day) || 1), last))}`; }
+/** the cart items that count in a month: bills every month, an instalment while it has months left (or was paid that month) */
+export const cartInMonth = (cart, month) => cart.filter((x) => x.paid?.[month] || x.kind !== 'spay' || (x.left ?? 0) > 0);
 /** every account's balance today: its opening amount, plus what came in, minus what went out, moves both ways */
 export function walletBalances(accounts, spends) {
   const bal = Object.fromEntries(accounts.map((a) => [a.id, Number(a.opening) || 0]));

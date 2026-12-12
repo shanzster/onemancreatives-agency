@@ -1,11 +1,11 @@
 import { useEffect, useReducer, useRef } from 'react';
 import { loadDesk, pushDesk } from './lib/firebase';
-import { CLIENTS, POSTS, TASKS, APPROVALS, NOTES, INVOICES, COMMISSIONS, EXPENSES, PROFILE, PROJECTS, CAMPAIGNS, AUDIENCES, EMAILS, READING, LOOMS, ACCOUNTS, SPENDS, BUDGET } from './data/seed';
+import { CLIENTS, POSTS, TASKS, APPROVALS, NOTES, INVOICES, COMMISSIONS, EXPENSES, PROFILE, PROJECTS, CAMPAIGNS, AUDIENCES, EMAILS, READING, LOOMS, ACCOUNTS, SPENDS, BUDGET, IOUS, CART, IOU_STARTER } from './data/seed';
 import { uid, today, addDays } from './lib/util';
 
 const KEY = 'seans-desk-v1';
 
-function fresh() { return withSerials({ version: 1, clients: CLIENTS, posts: POSTS, tasks: TASKS, approvals: APPROVALS, notes: NOTES, invoices: INVOICES, commissions: COMMISSIONS, expenses: EXPENSES, profile: PROFILE, projects: PROJECTS, campaigns: CAMPAIGNS, audiences: AUDIENCES, emails: EMAILS, reading: READING, looms: LOOMS, accounts: ACCOUNTS, spends: SPENDS, budget: BUDGET }); }
+function fresh() { return withSerials({ version: 1, clients: CLIENTS, posts: POSTS, tasks: TASKS, approvals: APPROVALS, notes: NOTES, invoices: INVOICES, commissions: COMMISSIONS, expenses: EXPENSES, profile: PROFILE, projects: PROJECTS, campaigns: CAMPAIGNS, audiences: AUDIENCES, emails: EMAILS, reading: READING, looms: LOOMS, accounts: ACCOUNTS, spends: SPENDS, budget: BUDGET, ious: IOUS, cart: CART }); }
 /** every invoice carries a running serial (the big number next to INVOICE); older saves get theirs in order */
 function withSerials(s) {
   let next = 1; const taken = new Set(s.invoices.map((i) => i.serial).filter(Boolean));
@@ -29,11 +29,13 @@ function scrub(s) {
 }
 /** a desk saved before the wallet existed has no budget: it gets an empty one, and a budget missing its categories gets them */
 const mergeBudget = (b) => ({ ...BUDGET, ...(b || {}), cats: { ...(b?.cats || {}) } });
+/** a desk saved before the utang page existed gets the people who owed Sean then; a desk that has the list keeps it */
+const mergeIous = (list) => (Array.isArray(list) ? list : IOU_STARTER());
 function init() {
   try {
     const s = scrub(JSON.parse(localStorage.getItem(KEY)) || {});
     // a desk saved before the money ledger existed keeps its own data and gains the ledger
-    if (s && s.version === 1) return withSerials({ ...fresh(), ...s, invoices: s.invoices || INVOICES, commissions: s.commissions || COMMISSIONS, expenses: s.expenses || EXPENSES, profile: { ...PROFILE, ...(s.profile || {}) }, campaigns: s.campaigns || CAMPAIGNS, audiences: { ...AUDIENCES, ...(s.audiences || {}) }, budget: mergeBudget(s.budget) });
+    if (s && s.version === 1) return withSerials({ ...fresh(), ...s, invoices: s.invoices || INVOICES, commissions: s.commissions || COMMISSIONS, expenses: s.expenses || EXPENSES, profile: { ...PROFILE, ...(s.profile || {}) }, campaigns: s.campaigns || CAMPAIGNS, audiences: { ...AUDIENCES, ...(s.audiences || {}) }, budget: mergeBudget(s.budget), ious: mergeIous(s.ious) });
   } catch { /* ignore */ }
   return fresh();
 }
@@ -117,7 +119,25 @@ function reducer(s, a) {
     case 'account/remove': return { ...s, accounts: s.accounts.filter((x) => x.id !== a.id), spends: s.spends.filter((x) => x.accountId !== a.id && x.toId !== a.id) };
     case 'budget/set': return { ...s, budget: { ...s.budget, ...a.patch } };
     case 'budget/cat': return { ...s, budget: { ...s.budget, cats: { ...s.budget.cats, [a.cat]: a.amount } } };
-    case 'hydrate': return withSerials({ ...fresh(), ...scrub(a.state), profile: { ...PROFILE, ...(a.state.profile || {}) }, budget: mergeBudget(a.state.budget) });
+    // utang paid back: the line is marked, and when an account is named the money lands in it (a spend that remembers the line)
+    case 'iou/paid': {
+      const x = s.ious.find((i) => i.id === a.id); if (!x) return s;
+      const t = today();
+      const spends = a.accountId ? [{ id: uid(), kind: 'in', amount: x.amount, note: `${x.who} paid back${x.note ? ` (${x.note})` : ''}`, cat: null, accountId: a.accountId, toId: null, date: t, ref: { iou: x.id } }, ...s.spends] : s.spends;
+      return { ...s, spends, ious: s.ious.map((i) => (i.id === a.id ? { ...i, paid: t } : i)) };
+    }
+    case 'iou/unpaid': return { ...s, ious: s.ious.map((i) => (i.id === a.id ? { ...i, paid: null } : i)), spends: s.spends.filter((x) => x.ref?.iou !== a.id) };
+    // a cart item paid for a month: ticked, an instalment counted down, and the money leaves the named account
+    case 'cart/pay': {
+      const x = s.cart.find((i) => i.id === a.id); if (!x) return s;
+      const t = today(), date = t.slice(0, 7) === a.month ? t : `${a.month}-01`;
+      const spends = a.accountId ? [{ id: uid(), kind: 'out', amount: x.amount, note: x.name, cat: 'bills', accountId: a.accountId, toId: null, date, ref: { cart: x.id, month: a.month } }, ...s.spends] : s.spends;
+      return { ...s, spends, cart: s.cart.map((i) => (i.id === a.id ? { ...i, paid: { ...(i.paid || {}), [a.month]: t }, left: i.kind === 'spay' && i.left > 0 ? i.left - 1 : i.left } : i)) };
+    }
+    case 'cart/unpay': {
+      return { ...s, spends: s.spends.filter((x) => !(x.ref?.cart === a.id && x.ref?.month === a.month)), cart: s.cart.map((i) => { if (i.id !== a.id) return i; const paid = { ...(i.paid || {}) }; delete paid[a.month]; return { ...i, paid, left: i.kind === 'spay' && i.left != null ? i.left + 1 : i.left }; }) };
+    }
+    case 'hydrate': return withSerials({ ...fresh(), ...scrub(a.state), profile: { ...PROFILE, ...(a.state.profile || {}) }, budget: mergeBudget(a.state.budget), ious: mergeIous(a.state.ious) });
     case 'reset': return fresh();
     default: return s;
   }

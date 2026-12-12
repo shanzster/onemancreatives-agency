@@ -42,7 +42,10 @@ Money (`#money`, the ledger) tracks retainers, commissions and expenses; `#invoi
 Wallet (`#wallet`, the kraft bifold on the mat) is Sean's own money, apart from the business: his cards, cash and
 e-wallets with a balance each (tap one to correct it), a ruled page of what went out, came in or moved between them,
 and a monthly budget with per-category limits; the tag on the wallet shows what is in it and the month's spending,
-and the badge counts categories over their limit.
+and the badge counts categories over their limit and bills past due. Two more tabs on the same sheet: utang (who owes
+Sean, one line per amount, stacked under the person; "paid" drops the money into a card) and the cart (bills every
+month and SPayLater instalments with a due day; "paid" ticks the month, counts an instalment down and takes the
+money off the chosen card under bills).
 
 All changes are kept in `localStorage` (`seans-desk-v1`). "reset demo data" on the pink sticky in the corner of the
 desk puts the mock desk back.
