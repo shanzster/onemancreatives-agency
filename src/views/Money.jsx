@@ -1,6 +1,6 @@
 // The ledger: retainer invoices by month, one-off commissions, an expenses receipt, and the year in paper bars.
 import { useState } from 'react';
-import { Paper, Ribbon, Btn, Dot, Pill, Stamp, Sticky, Star, Cutout, Headline, Dymo, Staple, Tape, Ticket, MTape, Postage, Bang, Heart } from '../components/Scrap';
+import { Paper, Ribbon, Btn, Dot, Pill, Stamp, Sticky, Cutout, Headline, Ticket } from '../components/Scrap';
 import StatCard from '../components/StatCard';
 import Analytics from './MoneyCharts';
 import { today, fmt, dueWord, tilt, peso, monthKey, monthLabel, shiftMonth, invoiceState, COMMISSION_STATUS, EXPENSE_CATS, daysBetween } from '../lib/util';
@@ -54,19 +54,21 @@ export default function Money({ state, dispatch, openClient, openInvoice }) {
     <div>
       <div className="view-head">
         <div>
-          <Headline><Cutout size="lg">money</Cutout><Ribbon size="sm" colour="cobalt" tilt={2}>the ledger</Ribbon></Headline>
+          <Headline><Cutout size="lg">money</Cutout></Headline>
           <div className="hand big" style={{ color: 'var(--core)', marginTop: 14, marginLeft: 6, textShadow: '1px 1px 0 rgb(58 36 70 / .5)' }}>
             {monthLabel(month)}: <span className="hl" style={{ color: 'var(--ink)', textShadow: 'none' }}>{peso(collected)} in</span>, {peso(owed)} still owed, {peso(spent)} out
           </div>
         </div>
-        <div className="row wrap" style={{ gap: 8 }}>
-          <Btn size="sm" active={tab === 'ledger'} onClick={() => setTab('ledger')}>the ledger</Btn>
-          <Btn size="sm" active={tab === 'charts'} onClick={() => setTab('charts')}>the charts</Btn>
-          <span style={{ width: 8 }} />
-          <Btn size="sm" onClick={() => setMonth(shiftMonth(month, -1))} aria-label="Previous month">←</Btn>
-          <Ribbon size="sm" colour="ink" tilt={-1}>{monthLabel(month)}</Ribbon>
-          <Btn size="sm" onClick={() => setMonth(shiftMonth(month, 1))} aria-label="Next month">→</Btn>
-          {!isNow && <Btn size="sm" onClick={() => setMonth(monthKey(t))}>this month</Btn>}
+        <div className="row wrap" style={{ gap: 12 }}>
+          <div className="seg" role="tablist">
+            <button type="button" role="tab" aria-selected={tab === 'ledger'} className={tab === 'ledger' ? 'on' : ''} onClick={() => setTab('ledger')}>ledger</button>
+            <button type="button" role="tab" aria-selected={tab === 'charts'} className={tab === 'charts' ? 'on' : ''} onClick={() => setTab('charts')}>charts</button>
+          </div>
+          <div className="seg monthnav">
+            <button type="button" onClick={() => setMonth(shiftMonth(month, -1))} aria-label="Previous month">←</button>
+            <button type="button" className="lbl" onClick={() => setMonth(monthKey(t))} title={isNow ? monthLabel(month) : 'back to this month'}>{monthLabel(month)}{!isNow && <span className="faint"> · today</span>}</button>
+            <button type="button" onClick={() => setMonth(shiftMonth(month, 1))} aria-label="Next month">→</button>
+          </div>
         </div>
       </div>
 
@@ -82,18 +84,16 @@ export default function Money({ state, dispatch, openClient, openInvoice }) {
       <div className="grid mt2" style={{ gridTemplateColumns: 'minmax(0, 1.45fr) minmax(0, 1fr)', gap: 28, alignItems: 'start' }}>
         {/* ---------- left: the ledger + commissions ---------- */}
         <div className="col" style={{ gap: 28 }}>
-          <Paper className="ledger rel rise d1" style={{ padding: '30px 0 0' }}>
-            <Tape kind="check" x="14%" r={-5} w="96px" />
-            <Staple x={'60%'} y={10} r={4} />
-            <div className="row between" style={{ padding: '0 16px 10px 72px' }}>
-              <Ribbon size="sm" tilt={-1.5}>Retainers</Ribbon>
+          <Paper className="ledger rel rise d1" style={{ padding: '18px 0 0' }}>
+            <div className="row between sheet-head">
+              <div className="row" style={{ gap: 10 }}><Ribbon size="sm" tilt={-1.5}>Retainers</Ribbon><span className="type muted">{invs.length ? `${invPaid.length} of ${invs.length} paid` : monthLabel(month)}</span></div>
               <div className="row" style={{ gap: 6 }}>
                 {missing.length > 0 && <Btn size="sm" colour="red" onClick={() => dispatch({ type: 'invoice/month', month })}>invoice everyone ({missing.length})</Btn>}
                 <Btn size="sm" onClick={() => { dispatch({ type: 'invoice/new' }); setTimeout(() => openInvoice('latest'), 0); }}>+ blank invoice</Btn>
               </div>
             </div>
             <div className="ledger-row head">
-              <Dymo colour="cream" tilt={-.5}>client</Dymo><Dymo colour="cream" tilt={.6}>invoice</Dymo><Dymo colour="cream" tilt={-.4} style={{ justifySelf: 'end' }}>amount</Dymo><Dymo colour="cream" tilt={.5}>status</Dymo><span />
+              <span>client</span><span>invoice</span><span style={{ textAlign: 'right' }}>amount</span><span>status</span><span />
             </div>
             {invs.map((inv) => {
               const c = byId[inv.clientId]; const st = invoiceState(inv, t); const [word, col] = INV_STAMP[st];
@@ -104,13 +104,13 @@ export default function Money({ state, dispatch, openClient, openInvoice }) {
                     <span style={{ fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c?.name || '—'}</span>
                   </button>
                   <div>
-                    <button type="button" className="type" onClick={() => openInvoice(inv.id)} title="Open the invoice" style={{ fontWeight: 700, background: 'none', border: 0, padding: 0, cursor: 'pointer', color: 'var(--cobalt)', textDecoration: 'underline', textDecorationStyle: 'dotted', font: 'inherit', fontFamily: 'var(--font-type)' }}>#{inv.serial} · {inv.number}</button>
-                    <div className="type faint" style={{ fontSize: '.66rem' }}>{st === 'paid' ? `paid ${fmt(inv.paid)}` : st === 'draft' ? 'not sent' : `due ${fmt(inv.due)}`}</div>
+                    <button type="button" className="type" onClick={() => openInvoice(inv.id)} title="Open the invoice" style={{ fontWeight: 700, background: 'none', border: 0, padding: 0, cursor: 'pointer', color: 'var(--cobalt)', textDecoration: 'underline', textDecorationStyle: 'dotted', font: 'inherit', fontFamily: 'var(--font-type)', whiteSpace: 'nowrap' }}>{inv.number}</button>
+                    <div className="type faint" style={{ fontSize: '.66rem' }}>#{inv.serial} · {st === 'paid' ? `paid ${fmt(inv.paid)}` : st === 'draft' ? 'not sent' : `due ${fmt(inv.due)}`}</div>
                   </div>
                   <div className="amt">{peso(inv.amount)}</div>
                   <div className="row" style={{ gap: 4 }}>
                     <Stamp size="sm" colour={col} tilt={tilt(inv.id, 9)} style={st === 'draft' ? { opacity: .45 } : undefined}>{word}</Stamp>
-                    {st === 'late' && <Bang style={{ fontSize: '1.2rem' }}>{daysBetween(inv.due, t)}d</Bang>}
+                    {st === 'late' && <span className="type" style={{ fontSize: '.66rem', fontWeight: 700, color: 'var(--red)' }}>{daysBetween(inv.due, t)}d</span>}
                   </div>
                   <div className="acts">
                     {st === 'draft' && <Btn size="xs" colour="cobalt" onClick={() => dispatch({ type: 'invoice/set', id: inv.id, status: 'sent' })}>send{c ? ` to ${c.contact.split(' ')[0]}` : ''}</Btn>}
@@ -131,13 +131,16 @@ export default function Money({ state, dispatch, openClient, openInvoice }) {
                 <div className="acts"><Btn size="xs" onClick={() => dispatch({ type: 'invoice/draft', clientId: c.id, month })}>draft it</Btn></div>
               </div>
             ))}
-            {invs.length === 0 && missing.length === 0 && <div className="hand big muted" style={{ padding: '18px 16px 18px 72px' }}>nothing on the books for {monthLabel(month)}.</div>}
-            <div className="ledger-row total" style={{ minHeight: 63, marginTop: 6 }}>
-              <span className="display" style={{ fontSize: '1.1rem' }}>Total</span>
-              <span className="type muted" style={{ fontSize: '.7rem' }}>{invPaid.length}/{invs.length} paid</span>
+            {invs.length === 0 && missing.length === 0 && <div className="hand big muted" style={{ padding: '22px 18px' }}>nothing on the books for {monthLabel(month)}.</div>}
+            <div className="ledger-row total">
+              <span className="display" style={{ fontSize: '1rem' }}>Total</span>
+              <span />
               <div className="amt big">{peso(sum(invs))}</div>
-              <span className="type" style={{ fontWeight: 700, color: 'var(--mint-deep)' }}>{peso(sum(invPaid))} in</span>
-              <span className="type" style={{ fontWeight: 700, color: invOut.length ? 'var(--red)' : 'var(--ink-faint)', textAlign: 'right' }}>{peso(sum(invOut))} out there</span>
+              <span className="type total-split" style={{ gridColumn: '4 / -1' }}>
+                <b style={{ color: 'var(--mint-deep)' }}>{peso(sum(invPaid))} in</b>
+                <span className="faint"> · </span>
+                <b style={{ color: invOut.length ? 'var(--red)' : 'var(--ink-faint)' }}>{peso(sum(invOut))} out there</b>
+              </span>
             </div>
           </Paper>
 
@@ -148,9 +151,7 @@ export default function Money({ state, dispatch, openClient, openInvoice }) {
         <div className="col" style={{ gap: 28 }}>
           <Receipt exps={exps} spent={spent} rebill={rebill} month={month} byId={byId} dispatch={dispatch} clients={state.clients} />
 
-          <Paper pad className="rel rise d3" style={{ paddingTop: 28 }}>
-            <Tape kind="blue" x="80%" r={5} w="80px" />
-            <Star size={24} style={{ position: 'absolute', left: -8, top: -8, transform: 'rotate(-12deg)', zIndex: 5 }} />
+          <Paper pad className="rel rise d3">
             <div className="row between mb" style={{ alignItems: 'flex-start' }}>
               <Ribbon size="sm" colour="cobalt" tilt={-1}>{year} so far</Ribbon>
               <div className="legend type" style={{ fontSize: '.7rem', fontWeight: 700, paddingTop: 6 }}>
@@ -180,13 +181,7 @@ export default function Money({ state, dispatch, openClient, openInvoice }) {
             </div>
           </Paper>
 
-          <div className="row top rise d4" style={{ gap: 18, alignItems: 'flex-start' }}>
-            <Sticky colour="pink" tilt={-2} style={{ flex: 1, fontSize: '1.1rem' }}>rule: invoice on the 1st, nudge on the 9th, call on the 15th. deposits before any pixel moves.</Sticky>
-            <div className="rel" style={{ flex: 'none' }}>
-              <Postage tilt={4}><div className="pat-dots" style={{ width: 64, height: 64, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><span className="initial" style={{ fontSize: '2rem' }}>₱</span></div></Postage>
-              <Heart size={20} style={{ position: 'absolute', right: -10, bottom: -8, transform: 'rotate(-10deg)' }} />
-            </div>
-          </div>
+          <Sticky colour="pink" tilt={-1} className="rise d4" style={{ fontSize: '1.05rem', padding: '18px 16px 14px' }}>rule: invoice on the 1st, nudge on the 9th, call on the 15th. deposits before any pixel moves.</Sticky>
         </div>
       </div>
       </>}
@@ -214,34 +209,30 @@ function Commissions({ state, dispatch, byId, openClient, month }) {
   const back = (j) => COMMISSION_STATUS[Math.max(COMMISSION_STATUS.indexOf(j.status) - 1, 0)];
 
   return (
-    <div className="rel rise d2">
-      <div className="row between wrap" style={{ marginBottom: 14, padding: '0 4px', gap: 10 }}>
-        <div className="row wrap" style={{ gap: 12 }}>
+    <Paper className="rel rise d2" style={{ padding: '18px 0 18px' }}>
+      <div className="row between wrap sheet-head" style={{ gap: 10 }}>
+        <div className="row wrap" style={{ gap: 10 }}>
           <Ribbon size="sm" colour="ink" tilt={1}>Commissions</Ribbon>
-          <span className="hand" style={{ color: 'var(--core)', fontSize: '1.2rem', textShadow: '1px 1px 0 rgb(58 36 70 / .5)' }}>{open.length} on the go · {peso(pipeline)} still to collect</span>
+          <span className="type muted">{open.length ? `${open.length} on the go · ${peso(pipeline)} still to collect` : 'one-off jobs'}</span>
         </div>
-        <Btn size="sm" active={showPaid} onClick={() => setShowPaid((v) => !v)}>{showPaid ? 'hide old paid' : 'show all paid'}</Btn>
+        <button type="button" className="linky" onClick={() => setShowPaid((v) => !v)}>{showPaid ? 'hide old paid' : 'show all paid'}</button>
       </div>
 
-      <Sticky colour="butter" tilt={-0.5} style={{ marginBottom: 22, fontFamily: 'var(--font-ui)', fontSize: '.9rem', padding: '22px 16px 14px' }}>
-        <Staple x={'50%'} y={5} r={-2} />
-        <div className="row wrap" style={{ gap: 8 }}>
-          <MTape colour="cream" tilt={-2} style={{ fontSize: '1.2rem', marginRight: 2 }}>new job:</MTape>
-          <input type="text" value={draft.title} placeholder="what's the job?" onChange={(e) => setDraft({ ...draft, title: e.target.value })} onKeyDown={(e) => e.key === 'Enter' && add()} style={{ flex: 1, minWidth: 180 }} />
-          <select value={draft.clientId} onChange={(e) => setDraft({ ...draft, clientId: e.target.value })} style={{ width: 'auto' }}>
-            <option value="">not a client…</option>
-            {state.clients.map((c) => <option key={c.id} value={c.id}>{c.short}</option>)}
-          </select>
-          {!draft.clientId && <input type="text" value={draft.who} placeholder="for whom?" onChange={(e) => setDraft({ ...draft, who: e.target.value })} style={{ width: 140 }} />}
-          <input type="text" inputMode="numeric" value={draft.fee} placeholder="fee ₱" onChange={(e) => setDraft({ ...draft, fee: e.target.value.replace(/[^\d]/g, '') })} style={{ width: 96 }} />
-          <input type="text" inputMode="numeric" value={draft.deposit} placeholder="deposit ₱" onChange={(e) => setDraft({ ...draft, deposit: e.target.value.replace(/[^\d]/g, '') })} style={{ width: 104 }} />
-          <input type="date" value={draft.due} onChange={(e) => setDraft({ ...draft, due: e.target.value })} style={{ width: 'auto' }} />
-          <Btn colour="red" onClick={add}>Book it</Btn>
-        </div>
-      </Sticky>
+      <div className="job-form">
+        <input type="text" value={draft.title} placeholder="new job: what is it, in a few words?" className="title" onChange={(e) => setDraft({ ...draft, title: e.target.value })} onKeyDown={(e) => e.key === 'Enter' && add()} />
+        <select value={draft.clientId} onChange={(e) => setDraft({ ...draft, clientId: e.target.value })}>
+          <option value="">walk-in</option>
+          {state.clients.map((c) => <option key={c.id} value={c.id}>{c.short}</option>)}
+        </select>
+        {!draft.clientId && <input type="text" value={draft.who} placeholder="for whom?" onChange={(e) => setDraft({ ...draft, who: e.target.value })} className="who" />}
+        <input type="text" inputMode="numeric" value={draft.fee} placeholder="fee ₱" onChange={(e) => setDraft({ ...draft, fee: e.target.value.replace(/[^\d]/g, '') })} className="n" />
+        <input type="text" inputMode="numeric" value={draft.deposit} placeholder="deposit ₱" onChange={(e) => setDraft({ ...draft, deposit: e.target.value.replace(/[^\d]/g, '') })} className="n" />
+        <input type="date" value={draft.due} onChange={(e) => setDraft({ ...draft, due: e.target.value })} className="d" />
+        <Btn size="sm" colour="red" onClick={add} disabled={!draft.title.trim() || !Number(draft.fee)}>book it</Btn>
+      </div>
 
-      {list.length === 0 && <Paper pad><div className="hand big muted">no side jobs. the retainers are enough. (for now.)</div></Paper>}
-      <div className="jobs">
+      {list.length === 0 && <div className="hand big muted" style={{ padding: '18px 18px 4px' }}>no side jobs. the retainers are enough. (for now.)</div>}
+      <div className="jobs" style={{ padding: '18px 18px 0' }}>
         {list.map((j) => {
           const c = j.clientId ? byId[j.clientId] : null;
           const late = j.status !== 'paid' && j.due < t;
@@ -275,7 +266,7 @@ function Commissions({ state, dispatch, byId, openClient, month }) {
           );
         })}
       </div>
-    </div>
+    </Paper>
   );
 }
 
@@ -292,7 +283,6 @@ function Receipt({ exps, spent, rebill, month, byId, dispatch, clients }) {
   return (
     <div className="receipt-wrap rise d2">
       <div className="receipt">
-        <Tape kind="plain" x="50%" r={-3} w="70px" y="-12px" />
         <div className="rc-head">One Man Creatives<small>expenses · {monthLabel(month)}</small><small>mnl · cash + card</small></div>
         <div className="rc-rule" />
         {exps.length === 0 && <div className="rc-faded" style={{ textAlign: 'center', padding: '8px 0' }}>* * * nothing spent * * *</div>}
