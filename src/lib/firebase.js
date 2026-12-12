@@ -5,7 +5,7 @@
 // and audiences.
 import { useEffect, useState, useCallback } from 'react';
 import { initializeApp } from 'firebase/app';
-import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword, signOut as fbSignOut, onAuthStateChanged } from 'firebase/auth';
+import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword, updateProfile, signOut as fbSignOut, onAuthStateChanged } from 'firebase/auth';
 import { initializeFirestore, persistentLocalCache, collection, doc, getDocs, writeBatch } from 'firebase/firestore';
 
 const firebaseConfig = {
@@ -62,6 +62,7 @@ const KEY_ERRORS = {
 export function useAuth() {
   const [user, setUser] = useState(undefined);   // undefined = not known yet
   const [error, setError] = useState(null);
+  const [, bump] = useState(0);   // re-render after the account's profile changes (the user object mutates in place)
   useEffect(() => onAuthStateChanged(auth, (u) => setUser(u || null), (e) => { setError(e.message); setUser(null); }), []);
   const signIn = useCallback(async () => { setError(null); try { await signInWithPopup(auth, new GoogleAuthProvider()); } catch (e) { setError(e.code === 'auth/popup-closed-by-user' ? null : e.message); } }, []);
   const signOut = useCallback(() => fbSignOut(auth), []);
@@ -70,8 +71,17 @@ export function useAuth() {
   const signInWithEmail = useCallback(async (who, word) => {
     const name = String(who || '').trim();
     const email = name.includes('@') ? name : `${name.toLowerCase().replace(/\s+/g, '.')}@${KEY_DOMAIN}`;
-    try { await signInWithEmailAndPassword(auth, email, word); return { ok: true }; }
-    catch (e) { return { ok: false, error: KEY_ERRORS[e.code] || e.message }; }
+    try {
+      const cred = await signInWithEmailAndPassword(auth, email, word);
+      // an account made in the Firebase console has no profile yet: the name engraved on the key becomes its display
+      // name (the desk's corner card and the notebook cover show it), and its Firestore desk is created by the first
+      // sync (store.js pushes this browser's desk up when the cloud is empty)
+      if (!cred.user.displayName) {
+        const pretty = (name.includes('@') ? name.split('@')[0] : name).split(/[.\s_-]+/).filter(Boolean).map((w) => w[0].toUpperCase() + w.slice(1)).join(' ');
+        try { await updateProfile(cred.user, { displayName: pretty }); bump((n) => n + 1); } catch { /* the name can wait */ }
+      }
+      return { ok: true };
+    } catch (e) { return { ok: false, error: KEY_ERRORS[e.code] || e.message }; }
   }, []);
   return { user: user === undefined ? null : user, ready: user !== undefined, error, signIn, signInWithEmail, signOut };
 }

@@ -323,7 +323,7 @@ export function SyncLine({ account, sync, light }) {
       {account.user ? (
         <><span className={`sync-dot ${sync?.status || ''}`} aria-hidden="true" />{account.user.displayName?.split(' ')[0] || 'you'} · {word} <button type="button" onClick={account.signOut}>sign out</button></>
       ) : (
-        <><span className="sync-dot local" aria-hidden="true" />this browser only · <button type="button" onClick={account.signIn}>sign in with Google to sync</button></>
+        <><span className="sync-dot local" aria-hidden="true" />this browser only · <button type="button" onClick={account.signIn}>sign in with Google</button> or <button type="button" onClick={() => window.location.reload()}>use the key</button> to sync</>
       )}
       {(account.error || sync?.error) && <div className="sync-err">{account.error || sync.error}</div>}
     </div>
