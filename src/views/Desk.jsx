@@ -1,7 +1,7 @@
 import { Paper, Ribbon, Tape, Sticky, Marquee, NameTag, Polaroid, Btn, Check, Pill, Star, Smiley, Scribble, Heart, Torn, Meter, Stamp, Cutout, Headline, Dymo, Staple, Pin, PhotoCorners, MTape, Bang, PriceTag } from '../components/Scrap';
 import PostChip from '../components/PostChip';
 import StatCard from '../components/StatCard';
-import { today, fmt, dueWord, weekStart, addDays, daysBetween, tilt, COLOURS, peso, invoiceState } from '../lib/util';
+import { today, fmt, dueWord, weekStart, addDays, daysBetween, tilt, COLOURS, peso, invoiceState, cartInMonth, cartDue, shiftMonth } from '../lib/util';
 
 export default function Desk({ state, dispatch, openClient, openPost, setView }) {
   const t = today();
@@ -17,6 +17,12 @@ export default function Desk({ state, dispatch, openClient, openPost, setView })
   const owed = state.invoices.filter((i) => i.month <= month && ['sent', 'late'].includes(invoiceState(i, t))).reduce((a, i) => a + i.amount, 0);
   const ws = weekStart(t);
   const week = Array.from({ length: 7 }, (_, i) => addDays(ws, i));
+  // the wallet's week: bills and instalments due in the next 7 days (this month's and next month's), what comes in, who owes
+  const wk = addDays(t, 7), m2 = shiftMonth(month, 1);
+  const coming = [month, m2].flatMap((mo) => cartInMonth(state.cart || [], mo).map((x) => ({ x, mo, due: cartDue(x, mo), done: !!x.paid?.[mo] }))).filter((r) => !r.done && r.due <= wk).sort((a, b) => a.due.localeCompare(b.due));
+  const owedMe = (state.ious || []).filter((x) => !x.paid), owedMeSum = owedMe.reduce((a, x) => a + x.amount, 0);
+  const wSpent = (state.spends || []).filter((s) => s.kind === 'out' && s.date.startsWith(month)).reduce((a, s) => a + s.amount, 0), wOver = state.budget?.monthly > 0 && wSpent > state.budget.monthly;
+  const walletUsed = (state.accounts?.length || 0) + (state.cart?.length || 0) + owedMe.length > 0;
 
   return (
     <div>
@@ -148,7 +154,35 @@ export default function Desk({ state, dispatch, openClient, openPost, setView })
             </div>
           </Torn>
 
-          <div className="row top rise d5" style={{ gap: 18, alignItems: 'flex-start' }}>
+          {walletUsed && (
+            <Paper pad className="rel rise d5">
+              <div className="row between mb">
+                <Ribbon size="sm" colour="cobalt" tilt={-1}>The wallet this week</Ribbon>
+                <Btn size="sm" onClick={() => setView('wallet')}>open it →</Btn>
+              </div>
+              {coming.length === 0 && !wOver && <div className="hand big muted">no bills in the next 7 days.</div>}
+              <div className="col" style={{ gap: 7 }}>
+                {coming.map((r) => {
+                  const late = r.due < t, inc = r.x.kind === 'income';
+                  return (
+                    <div key={`${r.x.id}-${r.mo}`} className="row between" style={{ gap: 10 }}>
+                      <span className="row" style={{ gap: 8, minWidth: 0 }}>
+                        <span className="type" style={{ fontSize: '.66rem', fontWeight: 700, color: late ? 'var(--red)' : 'var(--ink-soft)', flex: 'none', width: 72 }}>{dueWord(r.due)}</span>
+                        <span style={{ fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{inc ? `${r.x.name} comes in` : r.x.kind === 'spay' ? `SPay: ${r.x.name}` : r.x.name}</span>
+                      </span>
+                      <span className="type" style={{ fontWeight: 700, fontSize: '.8rem', color: inc ? 'var(--mint-deep)' : late ? 'var(--red)' : 'inherit', flex: 'none' }}>{inc ? '+' : ''}{peso(r.x.amount)}</span>
+                    </div>
+                  );
+                })}
+              </div>
+              {(owedMeSum > 0 || wOver) && <div className="hand" style={{ fontSize: '1.05rem', marginTop: 10 }}>
+                {owedMeSum > 0 && <span>{peso(owedMeSum)} owed to you by {new Set(owedMe.map((x) => x.who)).size} {new Set(owedMe.map((x) => x.who)).size === 1 ? 'person' : 'people'}. </span>}
+                {wOver && <span style={{ color: 'var(--red)' }}>over the month's budget by {peso(wSpent - state.budget.monthly)}.</span>}
+              </div>}
+            </Paper>
+          )}
+
+          <div className="row top rise d6" style={{ gap: 18, alignItems: 'flex-start' }}>
             <Sticky tilt={-2.5} style={{ flex: 1, paddingTop: 26 }}>
               <MTape colour="cream" tilt={-3} style={{ position: 'absolute', top: -12, left: 18 }}>this month</MTape>
               {state.clients.filter((c) => c.status === 'active').map((c) => {

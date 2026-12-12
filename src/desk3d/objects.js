@@ -484,9 +484,11 @@ function buildWallet(paper, info) {
     base(P, C.core, { felt: 0.4 });
     P.draw((g2) => { g2.fillStyle = C.ink; g2.globalAlpha = 0.8; g2.beginPath(); g2.arc(0.95, 0, 0.09, 0, Math.PI * 2); g2.fill(); g2.strokeStyle = C.red; g2.globalAlpha = 0.9; g2.lineWidth = 0.04; g2.beginPath(); g2.moveTo(0.95, 0); g2.quadraticCurveTo(1.5, 0.3, 1.3, 0.6); g2.stroke(); });
     // three lines, so a long total never runs into the month's spending
-    text(P, 'in the wallet', -1.15, 0.3, { size: 0.2, font: FONT.type, weight: '700', color: C.ink, alpha: 0.8 });
-    text(P, w.total || '₱0', -1.15, -0.08, { size: 0.4, font: FONT.hand, weight: '700', color: C.cobalt, maxW: 1.9 });
-    text(P, `${w.spent || '₱0'} out this month`, -1.15, -0.42, { size: 0.17, font: FONT.type, weight: '700', color: w.over ? C.red : C.ink, alpha: 0.85, maxW: 1.9 });
+    const extra = [w.toPay ? `${w.toPay} bills due` : null, w.owed ? `${w.owed} owed to you` : null].filter(Boolean).join(' · ');
+    text(P, 'in the wallet', -1.15, 0.33, { size: 0.18, font: FONT.type, weight: '700', color: C.ink, alpha: 0.8 });
+    text(P, w.total || '₱0', -1.15, 0.0, { size: 0.36, font: FONT.hand, weight: '700', color: C.cobalt, maxW: 1.9 });
+    text(P, `${w.spent || '₱0'} out this month`, -1.15, -0.27, { size: 0.15, font: FONT.type, weight: '700', color: w.over ? C.red : C.ink, alpha: 0.85, maxW: 2.0 });
+    if (extra) text(P, extra, -1.15, -0.47, { size: 0.13, font: FONT.type, weight: '700', color: w.toPay ? C.red : C.ink, alpha: 0.8, maxW: 1.9 });
   }, { seed: 430, pxPerUnit: 72, back: false, thickness: 0.05 });
   tag.position.set(0.3, 0, D / 2 + 0.75); tag.rotation.y = 0.18;
   g.add(tag);

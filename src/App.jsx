@@ -81,7 +81,7 @@ export default function App() {
     mail: state.emails.filter((e) => e.status === 'scheduled').length,
     library: state.looms.filter((l) => !l.watched).length,
     // the wallet: the month's categories over their limit, plus one when the month itself is over its limit
-    wallet: (() => { const m = t.slice(0, 7), out = state.spends.filter((s) => s.kind === 'out' && s.date.startsWith(m)); const spent = (c) => out.filter((s) => !c || s.cat === c).reduce((a, s) => a + s.amount, 0); const late = cartInMonth(state.cart, m).filter((x) => !x.paid?.[m] && cartDue(x, m) < t).length; return late + WALLET_CATS.filter((c) => (state.budget.cats?.[c] || 0) > 0 && spent(c) > state.budget.cats[c]).length + (state.budget.monthly > 0 && spent() > state.budget.monthly ? 1 : 0); })(),
+    wallet: (() => { const m = t.slice(0, 7), out = state.spends.filter((s) => s.kind === 'out' && s.date.startsWith(m)); const spent = (c) => out.filter((s) => !c || s.cat === c).reduce((a, s) => a + s.amount, 0); const late = cartInMonth(state.cart, m).filter((x) => x.kind !== 'income' && !x.paid?.[m] && cartDue(x, m) < t).length; return late + WALLET_CATS.filter((c) => (state.budget.cats?.[c] || 0) > 0 && spent(c) > state.budget.cats[c]).length + (state.budget.monthly > 0 && spent() > state.budget.monthly ? 1 : 0); })(),
   }), [state, t]);
 
   // what the desk's prints show (the notebook, the calendar, the board cards, the envelopes, the receipt)
@@ -102,7 +102,7 @@ export default function App() {
     const note = state.notes[0];
     const balances = walletBalances(state.accounts, state.spends), spentW = state.spends.filter((s) => s.kind === 'out' && s.date.startsWith(month)).reduce((a, s) => a + s.amount, 0);
     return {
-      wallet: { total: peso(Object.values(balances).reduce((a, b) => a + b, 0), true), spent: peso(spentW, true), over: state.budget.monthly > 0 && spentW > state.budget.monthly, cards: state.accounts.slice(0, 3).map((a) => ({ name: a.name, colour: a.colour, kind: a.kind })) },
+      wallet: { total: peso(Object.values(balances).reduce((a, b) => a + b, 0), true), spent: peso(spentW, true), over: state.budget.monthly > 0 && spentW > state.budget.monthly, cards: state.accounts.filter((a) => a.kind !== 'jar').slice(0, 3).map((a) => ({ name: a.name, colour: a.colour, kind: a.kind })), owed: (() => { const o = (state.ious || []).filter((x) => !x.paid).reduce((a, x) => a + x.amount, 0); return o ? peso(o, true) : null; })(), toPay: (() => { const v = cartInMonth(state.cart || [], month).filter((x) => x.kind !== 'income' && !x.paid?.[month]).reduce((a, x) => a + x.amount, 0); return v ? peso(v, true) : null; })() },
       dateLong: fmt(t, 'long'),
       dueLines: due.map((x) => ({ title: x.title, late: x.due < t })),
       week, weekPosts: week.reduce((a, w) => a + w.dots.length, 0),

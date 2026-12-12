@@ -26,13 +26,14 @@ export function deskDigest(state) {
   const wCat = {}; for (const x of wOut) wCat[x.cat] = (wCat[x.cat] || 0) + x.amount;
   const wallet = {
     note: 'personal money, not the business',
-    accounts: (state.accounts || []).map((a) => ({ name: a.name, kind: a.kind, balance: Math.round(bal[a.id] || 0) })),
+    accounts: (state.accounts || []).filter((a) => a.kind !== 'jar').map((a) => ({ name: a.name, kind: a.kind, balance: Math.round(bal[a.id] || 0) })),
+    jars: (state.accounts || []).filter((a) => a.kind === 'jar').map((a) => ({ name: a.name, saved: Math.round(bal[a.id] || 0), target: a.target || null })),
     total: Math.round(Object.values(bal).reduce((a, b) => a + b, 0)),
     spentThisMonth: sum(wOut), byCategory: wCat, cameInThisMonth: sum((state.spends || []).filter((x) => x.kind === 'in' && x.date.startsWith(m))),
     budget: { monthly: state.budget?.monthly || 0, left: (state.budget?.monthly || 0) ? (state.budget.monthly - sum(wOut)) : null, categoryLimits: state.budget?.cats || {} },
     owedToMe: (state.ious || []).filter((x) => !x.paid).map((x) => ({ who: x.who, amount: x.amount, note: x.note || null, since: x.date })),
     owedToMeTotal: sum((state.ious || []).filter((x) => !x.paid)),
-    cartThisMonth: cartInMonth(state.cart || [], m).map((x) => ({ name: x.name, kind: x.kind, amount: x.amount, due: cartDue(x, m), paid: !!x.paid?.[m], ...(x.kind === 'spay' ? { instalmentsLeft: x.left } : {}) })),
+    cartThisMonth: cartInMonth(state.cart || [], m).map((x) => ({ name: x.name, kind: x.kind === 'income' ? 'income (comes in)' : x.kind, amount: x.amount, due: cartDue(x, m), done: !!x.paid?.[m], ...(x.kind === 'spay' ? { instalmentsLeft: x.left } : {}) })),
     recent: take([...(state.spends || [])].sort((a, b) => b.date.localeCompare(a.date)), 12).map((x) => ({ date: x.date, kind: x.kind, amount: x.amount, note: x.note, cat: x.cat, account: (state.accounts || []).find((a) => a.id === x.accountId)?.name || null })),
   };
   return {

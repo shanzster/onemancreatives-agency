@@ -45,7 +45,10 @@ and a monthly budget with per-category limits; the tag on the wallet shows what 
 and the badge counts categories over their limit and bills past due. Two more tabs on the same sheet: utang (who owes
 Sean, one line per amount, stacked under the person; "paid" drops the money into a card) and the cart (bills every
 month and SPayLater instalments with a due day; "paid" ticks the month, counts an instalment down and takes the
-money off the chosen card under bills).
+money off the chosen card under bills; "comes in" rows are the regular income, "got it" lands it on the card). Every
+line on all three pages is dated and editable (tap it). Jars are savings with a target, filled by moving money in from
+a card. The Today sheet lists what the cart wants in the next 7 days and who owes; "put the cart on my calendar"
+downloads an .ics of every bill, instalment and income for Google Calendar.
 
 All changes are kept in `localStorage` (`seans-desk-v1`). "reset demo data" on the pink sticky in the corner of the
 desk puts the mock desk back.

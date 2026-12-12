@@ -131,7 +131,7 @@ function reducer(s, a) {
     case 'cart/pay': {
       const x = s.cart.find((i) => i.id === a.id); if (!x) return s;
       const t = today(), date = t.slice(0, 7) === a.month ? t : `${a.month}-01`;
-      const spends = a.accountId ? [{ id: uid(), kind: 'out', amount: x.amount, note: x.name, cat: 'bills', accountId: a.accountId, toId: null, date, ref: { cart: x.id, month: a.month } }, ...s.spends] : s.spends;
+      const spends = a.accountId ? [x.kind === 'income' ? { id: uid(), kind: 'in', amount: x.amount, note: x.name, cat: null, accountId: a.accountId, toId: null, date, ref: { cart: x.id, month: a.month } } : { id: uid(), kind: 'out', amount: x.amount, note: x.name, cat: 'bills', accountId: a.accountId, toId: null, date, ref: { cart: x.id, month: a.month } }, ...s.spends] : s.spends;
       return { ...s, spends, cart: s.cart.map((i) => (i.id === a.id ? { ...i, paid: { ...(i.paid || {}), [a.month]: t }, left: i.kind === 'spay' && i.left > 0 ? i.left - 1 : i.left } : i)) };
     }
     case 'cart/unpay': {

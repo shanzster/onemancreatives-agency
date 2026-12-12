@@ -96,7 +96,22 @@ export function fmtIssued(iso, tz) { const d = parse(iso); return `${MONTHS[d.ge
 /* the wallet: personal money (where it sits, what goes out, the month's budget); the ledger above is the business */
 export const ACCOUNT_KINDS = { cash: 'cash', card: 'card', bank: 'bank', ewallet: 'e-wallet' };
 export const WALLET_CATS = ['food', 'transport', 'bills', 'shopping', 'fun', 'health', 'home', 'other'];
-export const CART_KINDS = { bill: 'bill', spay: 'SPayLater' };
+export const CART_KINDS = { bill: 'bill', spay: 'SPayLater', income: 'comes in' };
+/** the cart as an iCalendar file: a monthly all-day event per bill and income, an instalment plan for as many months
+ *  as it has left, each starting in the given month (what Google Calendar on the iPad imports from a download) */
+export function cartIcs(cart, month) {
+  const stamp = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
+  const esc = (s) => String(s).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,');
+  const ev = [];
+  for (const x of cartInMonth(cart, month)) {
+    // every month has a 28th: a bill due later than that repeats on the 28th, and starts there too so the series is one
+    const due = cartDue({ day: Math.min(28, Number(x.day) || 1) }, month), day = due.replace(/-/g, ''), end = addDays(due, 1).replace(/-/g, '');   // an all-day event ends the next day
+    const title = x.kind === 'income' ? `${x.name} comes in · ₱${x.amount.toLocaleString('en-US')}` : x.kind === 'spay' ? `SPayLater: ${x.name} · ₱${x.amount.toLocaleString('en-US')}` : `pay ${x.name} · ₱${x.amount.toLocaleString('en-US')}`;
+    const rule = x.kind === 'spay' ? `RRULE:FREQ=MONTHLY;BYMONTHDAY=${Math.min(28, Number(x.day) || 1)};COUNT=${Math.max(1, x.left || 1)}` : `RRULE:FREQ=MONTHLY;BYMONTHDAY=${Math.min(28, Number(x.day) || 1)}`;
+    ev.push(['BEGIN:VEVENT', `UID:cart-${x.id}@seans-desk`, `DTSTAMP:${stamp}`, `DTSTART;VALUE=DATE:${day}`, `DTEND;VALUE=DATE:${end}`, rule, `SUMMARY:${esc(title)}`, `DESCRIPTION:${esc('from the cart on Sean\'s desk')}`, 'END:VEVENT'].join('\r\n'));
+  }
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//One Man Creatives//the cart//EN', 'CALSCALE:GREGORIAN', `X-WR-CALNAME:the cart`, ...ev, 'END:VCALENDAR'].join('\r\n') + '\r\n';
+}
 /** the date a cart item falls due in a month (its day, or the month's last day when the month is shorter) */
 export function cartDue(item, month) { const [y, m] = month.split('-').map(Number); const last = new Date(y, m, 0).getDate(); return `${month}-${pad(Math.min(Math.max(1, Number(item.day) || 1), last))}`; }
 /** the cart items that count in a month: bills every month, an instalment while it has months left (or was paid that month) */

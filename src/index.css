@@ -1139,3 +1139,19 @@ button.hrow { cursor: pointer; } button.hrow:hover .name { text-decoration: unde
 .wcart-row .x { background: none; border: 0; padding: 0; font-size: .7rem; cursor: pointer; } .wcart-row .x:hover { color: var(--red); }
 .wcart-paid { background: none; border: 0; padding: 0; cursor: pointer; }
 @media (max-width: 1100px) { .wcart-row { grid-template-columns: 26px minmax(0, 1fr) 90px 80px 18px; } .wcart-row > :nth-child(3) { display: none; } .wiou-line { grid-template-columns: 34px minmax(0, 1fr) auto 80px 18px; } }
+/* editable lines, the jars, the cart's groups */
+.asbtn { background: none; border: 0; padding: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.asbtn:hover { text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 3px; }
+.wlog-edit { padding: 10px 18px 12px; border-top: 1px solid rgb(var(--sh) / .14); background: rgb(var(--sh) / .05); }
+.wlog-form input[type=date] { width: auto; font-size: .78rem; padding: .35em .5em; }
+.wlog-form .amt-in { width: 96px; flex: none; font-family: var(--font-type); font-weight: 700; }
+.wlog-form .note-in { flex: 1 1 150px; min-width: 0; }
+.wform input[type=date] { flex: none; width: auto; font-size: .8rem; padding: .35em .5em; }
+.wjar { position: relative; padding: 12px 14px; border-radius: 10px 12px 10px 13px; background: var(--paper), var(--c, var(--mint)); box-shadow: var(--cut), 2px 3px 0 var(--e, var(--mint-deep)); }
+.wjar.cobalt { --c: var(--cobalt); --e: var(--cobalt-deep); color: var(--core); } .wjar.red { --c: var(--red); --e: var(--red-deep); color: var(--core); }
+.wjar.butter { --c: var(--butter); --e: var(--butter-deep); } .wjar.mint { --c: var(--mint); --e: var(--mint-deep); } .wjar.pink { --c: var(--pink); --e: var(--pink-deep); } .wjar.kraft { --c: var(--kraft); --e: var(--kraft-deep); }
+.wjar.cobalt .wcat-lim, .wjar.red .wcat-lim, .wjar.cobalt .wcard-x, .wjar.red .wcard-x { color: var(--core) !important; opacity: .8; }
+.wjar.cobalt .muted, .wjar.red .muted { color: rgb(252 247 234 / .75); }
+.wjar-name { font-family: var(--font-display); text-transform: uppercase; letter-spacing: var(--track-head); font-size: 1.05rem; line-height: 1.1; }
+.wjar .wmeter { background: rgb(252 247 234 / .55); }
+.wcart-group { padding: 10px 18px 2px; font-size: .62rem; font-weight: 700; text-transform: uppercase; letter-spacing: .12em; color: var(--ink-soft); }
