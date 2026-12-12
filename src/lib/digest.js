@@ -1,6 +1,6 @@
 // What the paper head knows about the desk: a compact digest of today's data (names, amounts, dates), never the
 // email bodies or screenshots. Rebuilt for every question so it is always current. Kept under ~12k characters.
-import { today, invoiceState, daysBetween, monthKey, shiftMonth, addDays, weekStart } from './util';
+import { today, invoiceState, daysBetween, monthKey, shiftMonth, addDays, weekStart, walletBalances } from './util';
 
 const sum = (list, f = (x) => x.amount) => list.reduce((a, x) => a + (Number(f(x)) || 0), 0);
 const take = (list, n) => list.slice(0, n);
@@ -20,6 +20,18 @@ export function deskDigest(state) {
   const recentInv = state.invoices.filter((i) => i.month >= shiftMonth(m, -2)).map((i) => { const st = invoiceState(i, t); return { number: i.number, client: who(i.clientId) || i.billTo?.name || 'one-off', month: i.month, amount: i.amount, status: st, ...(st === 'late' ? { daysLate: daysBetween(i.due, t) } : {}), due: i.due }; });
   const exps = state.expenses.filter((e) => e.date.startsWith(m));
   const byCat = {}; for (const e of exps) byCat[e.cat] = (byCat[e.cat] || 0) + e.amount;
+  // the wallet is Sean's own money (cards, cash, e-wallets), apart from the business ledger above
+  const bal = walletBalances(state.accounts || [], state.spends || []);
+  const wOut = (state.spends || []).filter((x) => x.kind === 'out' && x.date.startsWith(m));
+  const wCat = {}; for (const x of wOut) wCat[x.cat] = (wCat[x.cat] || 0) + x.amount;
+  const wallet = {
+    note: 'personal money, not the business',
+    accounts: (state.accounts || []).map((a) => ({ name: a.name, kind: a.kind, balance: Math.round(bal[a.id] || 0) })),
+    total: Math.round(Object.values(bal).reduce((a, b) => a + b, 0)),
+    spentThisMonth: sum(wOut), byCategory: wCat, cameInThisMonth: sum((state.spends || []).filter((x) => x.kind === 'in' && x.date.startsWith(m))),
+    budget: { monthly: state.budget?.monthly || 0, left: (state.budget?.monthly || 0) ? (state.budget.monthly - sum(wOut)) : null, categoryLimits: state.budget?.cats || {} },
+    recent: take([...(state.spends || [])].sort((a, b) => b.date.localeCompare(a.date)), 12).map((x) => ({ date: x.date, kind: x.kind, amount: x.amount, note: x.note, cat: x.cat, account: (state.accounts || []).find((a) => a.id === x.accountId)?.name || null })),
+  };
   return {
     today: t, currency: 'PHP (₱)', owner: state.profile.name, business: state.profile.business,
     clients: state.clients.map((c) => ({ name: c.name, short: c.short, contact: c.contact, retainer: c.retainer, status: c.status, platforms: c.platforms })),
@@ -36,5 +48,6 @@ export function deskDigest(state) {
     reading: state.reading.map((r) => ({ title: r.title, by: r.by, status: r.status })),
     loomsUnwatched: state.looms.filter((l) => !l.watched).length,
     drink: state.profile.drink || null,
+    wallet,
   };
 }

@@ -14,6 +14,7 @@ const TABS = [
   { id: 'campaigns', name: 'Campaigns', colour: 'red', blurb: 'what is on air' },
   { id: 'mail', name: 'Email', colour: 'cobalt', blurb: 'the mail stack' },
   { id: 'money', name: 'Money', colour: 'butter', blurb: 'the ledger, invoices' },
+  { id: 'wallet', name: 'Wallet', colour: 'cobalt', blurb: 'your own cards and spending' },
   { id: 'library', name: 'Library', colour: 'mint', blurb: 'reading, looms' },
   { id: 'music', name: 'Now playing', colour: 'pink', blurb: 'the record on the desk' },
   { id: 'brew', name: 'Brew', colour: 'kraft', blurb: 'the mug' },

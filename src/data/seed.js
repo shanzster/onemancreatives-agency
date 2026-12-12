@@ -13,6 +13,10 @@ export const AUDIENCES = {};
 export const EMAILS = [];
 export const READING = [];
 export const LOOMS = [];
+/* the wallet: accounts (cash, cards, e-wallets), the spending log, and the month's budget (0 = none set) */
+export const ACCOUNTS = [];
+export const SPENDS = [];
+export const BUDGET = { monthly: 0, cats: {} };
 
 /* ---------- the sender (printed at the foot of every invoice) ---------- */
 export const PROFILE = {

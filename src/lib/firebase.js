@@ -1,8 +1,8 @@
 // Firebase: Google sign-in and the desk's data in Firestore, under the signed-in user. Signed out, the desk still
 // works from this browser's storage; signed in, every change is written to the cloud (debounced) and the local copy
 // becomes the offline cache. Layout: desks/{uid}/lists/{key} holds one list each ({ items: [...] }); emails live one
-// per document in desks/{uid}/emails/{id} because their screenshots and HTML are big; lists/meta holds the profile
-// and audiences.
+// per document in desks/{uid}/emails/{id} because their screenshots and HTML are big; lists/meta holds the profile,
+// the audiences and the wallet's budget.
 import { useEffect, useState, useCallback } from 'react';
 import { initializeApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword, updateProfile, signOut as fbSignOut, onAuthStateChanged } from 'firebase/auth';
@@ -25,8 +25,8 @@ const app = initializeApp(firebaseConfig);
 export const auth = getAuth(app);
 export const db = initializeFirestore(app, { localCache: persistentLocalCache() });
 
-export const LIST_KEYS = ['clients', 'posts', 'tasks', 'approvals', 'notes', 'invoices', 'commissions', 'expenses', 'projects', 'campaigns', 'reading', 'looms'];
-const META_KEYS = ['profile', 'audiences', 'version'];
+export const LIST_KEYS = ['clients', 'posts', 'tasks', 'approvals', 'notes', 'invoices', 'commissions', 'expenses', 'projects', 'campaigns', 'reading', 'looms', 'accounts', 'spends'];
+const META_KEYS = ['profile', 'audiences', 'budget', 'version'];
 const clean = (v) => JSON.parse(JSON.stringify(v ?? null));   // Firestore refuses undefined
 
 /** Everything of one user's desk, or null when the cloud has nothing for them yet. */
@@ -45,7 +45,7 @@ export async function pushDesk(uid, prev, next) {
   for (const key of LIST_KEYS) {
     if (prev?.[key] !== next[key]) { batch.set(doc(db, 'desks', uid, 'lists', key), { items: clean(next[key] || []) }); ops++; }
   }
-  if (META_KEYS.some((k) => prev?.[k] !== next[k])) { batch.set(doc(db, 'desks', uid, 'lists', 'meta'), clean({ profile: next.profile, audiences: next.audiences || {}, version: next.version || 1 })); ops++; }
+  if (META_KEYS.some((k) => prev?.[k] !== next[k])) { batch.set(doc(db, 'desks', uid, 'lists', 'meta'), clean({ profile: next.profile, audiences: next.audiences || {}, budget: next.budget || { monthly: 0, cats: {} }, version: next.version || 1 })); ops++; }
   if (prev?.emails !== next.emails) {
     const was = new Map((prev?.emails || []).map((e) => [e.id, e]));
     for (const e of next.emails || []) { if (was.get(e.id) !== e) { batch.set(doc(db, 'desks', uid, 'emails', e.id), clean(e)); ops++; } was.delete(e.id); }

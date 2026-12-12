@@ -1,7 +1,7 @@
 // The desk, seen from the chair: a cream paper wall, a kraft desk top, the brand's cobalt cutting mat, and everything on
 // it built from printed card (reference: nushroomsdesk, a photographed desk you tap). Six objects are the navigation:
 // the laptop (today), the file box (clients), the wall calendar, the cork board, the in-tray (sign-offs) and the ledger
-// stack (money); the rest is dressing (lamp, mug, pen pot, flowers, a closed notebook, sticky notes, the name tag,
+// stack (money), the wallet (Sean's own money); the rest is dressing (lamp, mug, pen pot, flowers, a closed notebook, sticky notes, the name tag,
 // stickers on the wall, scraps). Prints are made once from the data handed in.
 import * as THREE from 'three';
 import { printCard, rng, shade, rgba } from './lib/paperkit-2d.js';
@@ -424,6 +424,73 @@ function buildLedger(paper, info) {
   tag.position.set(-0.9, 1.2 + T + 0.03, 2.1); tag.rotation.y = 0.35;
   g.add(tag);
   return { group: g, anchorY: 1.2 + T + 0.6, anchorZ: -1.5, view: { y: 1.4, z: 0.5, dist: 12.5, pitch: 0.5, yaw: 0.12 } };
+}
+
+/** the wallet: a kraft bifold lying on the mat with its cards fanned out of the top, two notes out of the side and
+ *  loose coins beside it; a tag says what is in it. Sean's own money, apart from the ledger's business. */
+function buildWallet(paper, info) {
+  const g = new THREE.Group();
+  const W = 4.0, D = 2.7, H = 0.3, CARD_T = 0.04, COVER_T = 0.12;
+  const w = info.wallet || {};
+  const cards = (w.cards && w.cards.length ? w.cards : [{ name: 'cash', colour: 'butter', kind: 'cash' }, { name: 'card', colour: 'cobalt', kind: 'card' }, { name: 'e-wallet', colour: 'red', kind: 'ewallet' }]).slice(0, 3);
+  // the lower half of the fold: a kraft block; the cards lie on it, and the cover closes over them
+  g.add(block(paper, W, H, D, { color: C.kraftDeep }));
+  const cardW = 2.3, cardD = 1.45;
+  cards.forEach((c, i) => {
+    const col = hex(c.colour), dark = ['cobalt', 'red'].includes(c.colour);
+    const card = flatCard(paper, rrectC(cardW, cardD, 0.12), (P) => {
+      base(P, col, { speck: 0.3 });
+      P.layer((g2) => fillRRect(g2, -cardW / 2 + 0.22, 0.12, 0.42, 0.32, 0.05), dark ? C.butter : C.core, { lip: 0.8 });   // the chip
+      text(P, clip(c.name, 12).toUpperCase(), -cardW / 2 + 0.22, -0.22, { size: 0.3, font: FONT.display, weight: '700', color: dark ? C.core : C.ink, spacing: -0.004, maxW: cardW - 0.5 });
+      text(P, c.kind === 'cash' ? 'notes & coins' : '••••  ••••  ••••', -cardW / 2 + 0.22, -0.5, { size: 0.17, font: FONT.type, weight: '700', color: dark ? C.core : C.ink, alpha: 0.8 });
+      P.draw((g2) => { g2.fillStyle = dark ? C.core : C.ink; g2.globalAlpha = 0.5; g2.beginPath(); g2.arc(cardW / 2 - 0.38, -0.4, 0.14, 0, Math.PI * 2); g2.arc(cardW / 2 - 0.22, -0.4, 0.14, 0, Math.PI * 2); g2.fill(); });
+    }, { seed: 410 + i, pxPerUnit: 72, back: false, thickness: CARD_T });
+    // fanned out of the back of the wallet (toward the wall), each a little higher and turned a little more
+    const k = i - (cards.length - 1) / 2;
+    card.position.set(k * 0.55, H + i * CARD_T, -D / 2 + 0.25 - 0.3 * (cards.length - 1 - i)); card.rotation.y = -k * 0.16;
+    g.add(card);
+  });
+  // two notes, poking out of the right side between the cards and the cover
+  [[C.cobaltLight, '1000'], [C.mint, '500']].forEach(([col, n], i) => {
+    const nw = 3.0, nh = 1.3;
+    const note = flatCard(paper, rectC(nw, nh), (P) => {
+      base(P, col, { speck: 0.5 });
+      P.draw((g2) => { g2.strokeStyle = C.ink; g2.globalAlpha = 0.35; g2.lineWidth = 0.03; g2.strokeRect(-nw / 2 + 0.12, -nh / 2 + 0.12, nw - 0.24, nh - 0.24); g2.fillStyle = C.core; g2.globalAlpha = 0.6; g2.beginPath(); g2.arc(0.1, 0, 0.36, 0, Math.PI * 2); g2.fill(); });
+      text(P, n, -nw / 2 + 0.2, -0.46, { size: 0.3, font: FONT.type, weight: '700', color: C.ink, alpha: 0.75 });
+      text(P, n, nw / 2 - 0.2, 0.3, { size: 0.3, font: FONT.type, weight: '700', color: C.ink, alpha: 0.75, align: 'right' });
+    }, { seed: 420 + i, pxPerUnit: 56, back: false, thickness: 0.02 });
+    note.position.set(W / 2 - 0.9 + i * 0.35, H + cards.length * CARD_T + i * 0.02, 0.15 - i * 0.3); note.rotation.y = -0.12 + i * 0.1;
+    g.add(note);
+  });
+  // the cover: kraft with a cream stitch inside the edge, the fold line, "wallet" pressed into it and a red snap
+  const cover = flatCard(paper, rrectC(W, D, 0.25), (P) => {
+    base(P, C.kraftDeep, { felt: 0.6, speck: 0.5 });
+    P.draw((g2) => { g2.strokeStyle = C.core; g2.globalAlpha = 0.55; g2.lineWidth = 0.035; g2.setLineDash([0.12, 0.09]); g2.beginPath(); g2.roundRect(-W / 2 + 0.18, -D / 2 + 0.18, W - 0.36, D - 0.36, 0.18); g2.stroke(); });
+    P.draw((g2) => { g2.strokeStyle = shade(C.kraftDeep, -0.3); g2.globalAlpha = 0.6; g2.lineWidth = 0.03; g2.beginPath(); g2.moveTo(-W / 2 + 0.1, 0); g2.lineTo(W / 2 - 0.1, 0); g2.stroke(); });
+    text(P, 'wallet', -W / 2 + 0.45, -0.55, { size: 0.5, font: FONT.hand, weight: '700', color: shade(C.kraftDeep, -0.35), alpha: 0.9 });
+    text(P, 'one man creatives', -W / 2 + 0.45, 0.45, { size: 0.22, font: FONT.type, weight: '700', color: shade(C.kraftDeep, -0.35), alpha: 0.7 });
+    P.layer((g2) => fillRRect(g2, W / 2 - 0.85, -0.32, 0.6, 0.64, 0.1), C.red, { lip: 0.8 });
+    P.draw((g2) => { g2.fillStyle = C.ink; g2.globalAlpha = 0.6; g2.beginPath(); g2.arc(W / 2 - 0.55, 0, 0.1, 0, Math.PI * 2); g2.fill(); });
+  }, { seed: 400, pxPerUnit: 64, back: false, thickness: COVER_T });
+  const stackH = H + cards.length * CARD_T + 0.04;
+  cover.position.set(0, stackH, 0); cover.rotation.x = -0.03;   // it does not quite close over everything in it
+  g.add(cover);
+  // coins at the front-left, on the mat
+  [[-W / 2 - 0.55, D / 2 + 0.25, C.butter, 0.32], [-W / 2 - 0.1, D / 2 + 0.75, C.metal, 0.28], [-W / 2 - 0.95, D / 2 + 0.95, C.butter, 0.26]].forEach(([x, z, col, r]) => {
+    const coin = prism(paper, { r, h: 0.07, segs: 18, color: col }); coin.position.x = x; coin.position.z = z; g.add(coin);
+  });
+  // the tag: what is in it, and the month's spending
+  const tag = flatCard(paper, [[-1.3, -0.55], [0.9, -0.55], [1.3, 0], [0.9, 0.55], [-1.3, 0.55]], (P) => {
+    base(P, C.core, { felt: 0.4 });
+    P.draw((g2) => { g2.fillStyle = C.ink; g2.globalAlpha = 0.8; g2.beginPath(); g2.arc(0.95, 0, 0.09, 0, Math.PI * 2); g2.fill(); g2.strokeStyle = C.red; g2.globalAlpha = 0.9; g2.lineWidth = 0.04; g2.beginPath(); g2.moveTo(0.95, 0); g2.quadraticCurveTo(1.5, 0.3, 1.3, 0.6); g2.stroke(); });
+    // three lines, so a long total never runs into the month's spending
+    text(P, 'in the wallet', -1.15, 0.3, { size: 0.2, font: FONT.type, weight: '700', color: C.ink, alpha: 0.8 });
+    text(P, w.total || '₱0', -1.15, -0.08, { size: 0.4, font: FONT.hand, weight: '700', color: C.cobalt, maxW: 1.9 });
+    text(P, `${w.spent || '₱0'} out this month`, -1.15, -0.42, { size: 0.17, font: FONT.type, weight: '700', color: w.over ? C.red : C.ink, alpha: 0.85, maxW: 1.9 });
+  }, { seed: 430, pxPerUnit: 72, back: false, thickness: 0.05 });
+  tag.position.set(0.3, 0, D / 2 + 0.75); tag.rotation.y = 0.18;
+  g.add(tag);
+  return { group: g, anchorY: stackH + COVER_T + 0.7, anchorZ: -0.6, view: { y: 0.3, z: 0.3, dist: 10, pitch: 0.62, yaw: -0.08 } };
 }
 
 /* =============================================================================================================
@@ -869,6 +936,7 @@ const NAV = [
   { id: 'library', build: buildBooks, x: 20.2, y: 0, z: -10.2, rot: 0 },
   { id: 'music', build: buildTurntable, x: 21.0, y: 0, z: 2.8, rot: -0.08 },
   { id: 'mail', build: buildMailStack, x: -16.6, y: 0, z: -1.6, rot: 0.12 },
+  { id: 'wallet', build: buildWallet, x: -9.0, y: MAT_T, z: 5.2, rot: -0.1 },
 ];
 
 export function buildDesk(paper, info) {

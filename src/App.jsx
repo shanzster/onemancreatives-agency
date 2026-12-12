@@ -20,13 +20,14 @@ import Campaigns from './views/Campaigns';
 import Library from './views/Library';
 import Music from './views/Music';
 import Mail from './views/Mail';
+import Wallet from './views/Wallet';
 import { useSpotify } from './lib/spotify';
 import { useAuth } from './lib/firebase';
-import { today, fmt, weekStart, addDays, invoiceState, dueWord, peso, parse, LANES } from './lib/util';
+import { today, fmt, weekStart, addDays, invoiceState, dueWord, peso, parse, LANES, walletBalances, WALLET_CATS } from './lib/util';
 
-const VIEWS = ['desk', 'today', 'clients', 'client', 'calendar', 'board', 'approvals', 'money', 'invoice', 'brew', 'projects', 'campaigns', 'library', 'music', 'mail'];
+const VIEWS = ['desk', 'today', 'clients', 'client', 'calendar', 'board', 'approvals', 'money', 'invoice', 'brew', 'projects', 'campaigns', 'library', 'music', 'mail', 'wallet'];
 // which object on the desk a view lives in (the camera glides to it while the view is open)
-const FOCUS = { today: 'today', clients: 'clients', client: 'clients', calendar: 'calendar', board: 'board', approvals: 'approvals', money: 'money', invoice: 'money', brew: 'brew', projects: 'projects', campaigns: 'campaigns', library: 'library', music: 'music', mail: 'mail' };
+const FOCUS = { today: 'today', clients: 'clients', client: 'clients', calendar: 'calendar', board: 'board', approvals: 'approvals', money: 'money', invoice: 'money', brew: 'brew', projects: 'projects', campaigns: 'campaigns', library: 'library', music: 'music', mail: 'mail', wallet: 'wallet' };
 
 // the mode: the 3D desk wants width; upright tablets and phones get the notebook
 const readMode = () => (window.innerWidth < 820 || (window.innerHeight > window.innerWidth && window.innerWidth < 1100) ? 'notebook' : 'desk');
@@ -79,6 +80,8 @@ export default function App() {
     campaigns: state.campaigns.filter((a) => a.status === 'live').length,
     mail: state.emails.filter((e) => e.status === 'scheduled').length,
     library: state.looms.filter((l) => !l.watched).length,
+    // the wallet: the month's categories over their limit, plus one when the month itself is over its limit
+    wallet: (() => { const m = t.slice(0, 7), out = state.spends.filter((s) => s.kind === 'out' && s.date.startsWith(m)); const spent = (c) => out.filter((s) => !c || s.cat === c).reduce((a, s) => a + s.amount, 0); return WALLET_CATS.filter((c) => (state.budget.cats?.[c] || 0) > 0 && spent(c) > state.budget.cats[c]).length + (state.budget.monthly > 0 && spent() > state.budget.monthly ? 1 : 0); })(),
   }), [state, t]);
 
   // what the desk's prints show (the notebook, the calendar, the board cards, the envelopes, the receipt)
@@ -97,7 +100,9 @@ export default function App() {
     const owed = openInv.reduce((a, i) => a + i.amount, 0);
     const receipt = state.invoices.filter((i) => i.month === month).map((i) => ({ name: byId[i.clientId]?.short || i.billTo?.name || 'one-off', amount: peso(i.amount, true) }));
     const note = state.notes[0];
+    const balances = walletBalances(state.accounts, state.spends), spentW = state.spends.filter((s) => s.kind === 'out' && s.date.startsWith(month)).reduce((a, s) => a + s.amount, 0);
     return {
+      wallet: { total: peso(Object.values(balances).reduce((a, b) => a + b, 0), true), spent: peso(spentW, true), over: state.budget.monthly > 0 && spentW > state.budget.monthly, cards: state.accounts.slice(0, 3).map((a) => ({ name: a.name, colour: a.colour, kind: a.kind })) },
       dateLong: fmt(t, 'long'),
       dueLines: due.map((x) => ({ title: x.title, late: x.due < t })),
       week, weekPosts: week.reduce((a, w) => a + w.dots.length, 0),
@@ -154,6 +159,7 @@ export default function App() {
             {view === 'library' && <Library {...ctx} />}
             {view === 'music' && <Music spotify={spotify} />}
             {view === 'mail' && <Mail {...ctx} />}
+            {view === 'wallet' && <Wallet {...ctx} />}
           </main>
         </div>
       )}

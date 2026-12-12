@@ -1,11 +1,11 @@
 import { useEffect, useReducer, useRef } from 'react';
 import { loadDesk, pushDesk } from './lib/firebase';
-import { CLIENTS, POSTS, TASKS, APPROVALS, NOTES, INVOICES, COMMISSIONS, EXPENSES, PROFILE, PROJECTS, CAMPAIGNS, AUDIENCES, EMAILS, READING, LOOMS } from './data/seed';
+import { CLIENTS, POSTS, TASKS, APPROVALS, NOTES, INVOICES, COMMISSIONS, EXPENSES, PROFILE, PROJECTS, CAMPAIGNS, AUDIENCES, EMAILS, READING, LOOMS, ACCOUNTS, SPENDS, BUDGET } from './data/seed';
 import { uid, today, addDays } from './lib/util';
 
 const KEY = 'seans-desk-v1';
 
-function fresh() { return withSerials({ version: 1, clients: CLIENTS, posts: POSTS, tasks: TASKS, approvals: APPROVALS, notes: NOTES, invoices: INVOICES, commissions: COMMISSIONS, expenses: EXPENSES, profile: PROFILE, projects: PROJECTS, campaigns: CAMPAIGNS, audiences: AUDIENCES, emails: EMAILS, reading: READING, looms: LOOMS }); }
+function fresh() { return withSerials({ version: 1, clients: CLIENTS, posts: POSTS, tasks: TASKS, approvals: APPROVALS, notes: NOTES, invoices: INVOICES, commissions: COMMISSIONS, expenses: EXPENSES, profile: PROFILE, projects: PROJECTS, campaigns: CAMPAIGNS, audiences: AUDIENCES, emails: EMAILS, reading: READING, looms: LOOMS, accounts: ACCOUNTS, spends: SPENDS, budget: BUDGET }); }
 /** every invoice carries a running serial (the big number next to INVOICE); older saves get theirs in order */
 function withSerials(s) {
   let next = 1; const taken = new Set(s.invoices.map((i) => i.serial).filter(Boolean));
@@ -27,11 +27,13 @@ function scrub(s) {
   }
   return out;
 }
+/** a desk saved before the wallet existed has no budget: it gets an empty one, and a budget missing its categories gets them */
+const mergeBudget = (b) => ({ ...BUDGET, ...(b || {}), cats: { ...(b?.cats || {}) } });
 function init() {
   try {
     const s = scrub(JSON.parse(localStorage.getItem(KEY)) || {});
     // a desk saved before the money ledger existed keeps its own data and gains the ledger
-    if (s && s.version === 1) return withSerials({ ...fresh(), ...s, invoices: s.invoices || INVOICES, commissions: s.commissions || COMMISSIONS, expenses: s.expenses || EXPENSES, profile: { ...PROFILE, ...(s.profile || {}) }, campaigns: s.campaigns || CAMPAIGNS, audiences: { ...AUDIENCES, ...(s.audiences || {}) } });
+    if (s && s.version === 1) return withSerials({ ...fresh(), ...s, invoices: s.invoices || INVOICES, commissions: s.commissions || COMMISSIONS, expenses: s.expenses || EXPENSES, profile: { ...PROFILE, ...(s.profile || {}) }, campaigns: s.campaigns || CAMPAIGNS, audiences: { ...AUDIENCES, ...(s.audiences || {}) }, budget: mergeBudget(s.budget) });
   } catch { /* ignore */ }
   return fresh();
 }
@@ -110,7 +112,12 @@ function reducer(s, a) {
     case 'list/add': return { ...s, [a.list]: [{ id: uid(), ...a.item }, ...(s[a.list] || [])] };
     case 'list/set': return { ...s, [a.list]: (s[a.list] || []).map((x) => (x.id === a.id ? { ...x, ...a.patch } : x)) };
     case 'list/remove': return { ...s, [a.list]: (s[a.list] || []).filter((x) => x.id !== a.id) };
-    case 'hydrate': return withSerials({ ...fresh(), ...scrub(a.state), profile: { ...PROFILE, ...(a.state.profile || {}) } });
+
+    /* the wallet */
+    case 'account/remove': return { ...s, accounts: s.accounts.filter((x) => x.id !== a.id), spends: s.spends.filter((x) => x.accountId !== a.id && x.toId !== a.id) };
+    case 'budget/set': return { ...s, budget: { ...s.budget, ...a.patch } };
+    case 'budget/cat': return { ...s, budget: { ...s.budget, cats: { ...s.budget.cats, [a.cat]: a.amount } } };
+    case 'hydrate': return withSerials({ ...fresh(), ...scrub(a.state), profile: { ...PROFILE, ...(a.state.profile || {}) }, budget: mergeBudget(a.state.budget) });
     case 'reset': return fresh();
     default: return s;
   }

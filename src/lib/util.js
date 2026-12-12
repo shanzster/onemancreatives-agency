@@ -71,9 +71,9 @@ export const uid = () => Math.random().toString(36).slice(2, 9);
 
 /* money */
 export function peso(n, compact) {
-  const v = Math.round(Number(n) || 0);
-  if (compact && Math.abs(v) >= 1000) { const k = v / 1000; return `₱${k >= 100 ? Math.round(k) : k.toFixed(k % 1 ? 1 : 0)}k`; }
-  return `₱${v.toLocaleString('en-US')}`;
+  const v = Math.round(Number(n) || 0), sign = v < 0 ? '−' : '', a = Math.abs(v);   // a minus goes before the sign: −₱1,200
+  if (compact && a >= 1000) { const k = a / 1000; return `${sign}₱${k >= 100 ? Math.round(k) : k.toFixed(k % 1 ? 1 : 0)}k`; }
+  return `${sign}₱${a.toLocaleString('en-US')}`;
 }
 export const monthKey = (iso) => iso.slice(0, 7);
 export function monthLabel(key, short) { const [y, m] = key.split('-').map(Number); return short ? MONTHS[m - 1].slice(0, 3) : `${MONTHS[m - 1]} ${y}`; }
@@ -92,3 +92,18 @@ export function money(v, cur = '₱') {
 }
 export const CURRENCIES = ['₱', '$', '€', '£', 'A$'];
 export function fmtIssued(iso, tz) { const d = parse(iso); return `${MONTHS[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}${tz ? `(${tz})` : ''}`.toUpperCase(); }
+
+/* the wallet: personal money (where it sits, what goes out, the month's budget); the ledger above is the business */
+export const ACCOUNT_KINDS = { cash: 'cash', card: 'card', bank: 'bank', ewallet: 'e-wallet' };
+export const WALLET_CATS = ['food', 'transport', 'bills', 'shopping', 'fun', 'health', 'home', 'other'];
+/** every account's balance today: its opening amount, plus what came in, minus what went out, moves both ways */
+export function walletBalances(accounts, spends) {
+  const bal = Object.fromEntries(accounts.map((a) => [a.id, Number(a.opening) || 0]));
+  for (const s of spends) {
+    const v = Number(s.amount) || 0;
+    if (s.kind === 'in') { if (s.accountId in bal) bal[s.accountId] += v; }
+    else if (s.kind === 'move') { if (s.accountId in bal) bal[s.accountId] -= v; if (s.toId in bal) bal[s.toId] += v; }
+    else if (s.accountId in bal) bal[s.accountId] -= v;
+  }
+  return bal;
+}

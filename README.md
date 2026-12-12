@@ -39,6 +39,11 @@ Click any post sticker to open the sheet: edit title, client, platform, type, da
 
 Money (`#money`, the ledger) tracks retainers, commissions and expenses; `#invoice/<id>` prints one invoice.
 
+Wallet (`#wallet`, the kraft bifold on the mat) is Sean's own money, apart from the business: his cards, cash and
+e-wallets with a balance each (tap one to correct it), a ruled page of what went out, came in or moved between them,
+and a monthly budget with per-category limits; the tag on the wallet shows what is in it and the month's spending,
+and the badge counts categories over their limit.
+
 All changes are kept in `localStorage` (`seans-desk-v1`). "reset demo data" on the pink sticky in the corner of the
 desk puts the mock desk back.
 
@@ -56,7 +61,7 @@ src/
   components/DeskScene.jsx the 3D desk as a React component: canvas + the HTML labels pinned on the objects
   components/PostChip.jsx, PostSheet.jsx
   views/Desk.jsx (the "Today" sheet), Clients.jsx, ClientDetail.jsx, Calendar.jsx, Board.jsx, Approvals.jsx,
-                          Money.jsx, Invoice.jsx
+                          Money.jsx, MoneyCharts.jsx, Invoice.jsx, Wallet.jsx (the cards, the spending page, the budget)
   desk3d/scene.js         renderer, paper light + PCSS shadows, the lens (PaperPost), camera glide, pointer:
                           hover / click / drag-pan / wheel + pinch zoom, label projection, GPU quality fallback
   desk3d/objects.js       the mat and every object on it, each a printed paper construction; buildDesk()
