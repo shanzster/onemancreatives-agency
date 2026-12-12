@@ -5,7 +5,7 @@
 // and audiences.
 import { useEffect, useState, useCallback } from 'react';
 import { initializeApp } from 'firebase/app';
-import { getAuth, GoogleAuthProvider, signInWithPopup, signOut as fbSignOut, onAuthStateChanged } from 'firebase/auth';
+import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword, signOut as fbSignOut, onAuthStateChanged } from 'firebase/auth';
 import { initializeFirestore, persistentLocalCache, collection, doc, getDocs, writeBatch } from 'firebase/firestore';
 
 const firebaseConfig = {
@@ -52,12 +52,26 @@ export async function pushDesk(uid, prev, next) {
   return ops;
 }
 
-/** Who is signed in, and the two buttons. */
+const KEY_DOMAIN = 'onemancreatives.desk';
+const KEY_ERRORS = {
+  'auth/invalid-credential': 'that key does not fit this lock', 'auth/wrong-password': 'that key does not fit this lock', 'auth/user-not-found': 'nobody by that name lives here',
+  'auth/invalid-email': 'that name will not go on a key', 'auth/too-many-requests': 'too many tries: give the lock a minute', 'auth/network-request-failed': 'no connection to the lock',
+  'auth/operation-not-allowed': 'email sign-in is not switched on in Firebase yet', 'auth/configuration-not-found': 'email sign-in is not switched on in Firebase yet',
+};
+/** Who is signed in, and the ways in. */
 export function useAuth() {
   const [user, setUser] = useState(undefined);   // undefined = not known yet
   const [error, setError] = useState(null);
   useEffect(() => onAuthStateChanged(auth, (u) => setUser(u || null), (e) => { setError(e.message); setUser(null); }), []);
   const signIn = useCallback(async () => { setError(null); try { await signInWithPopup(auth, new GoogleAuthProvider()); } catch (e) { setError(e.code === 'auth/popup-closed-by-user' ? null : e.message); } }, []);
   const signOut = useCallback(() => fbSignOut(auth), []);
-  return { user: user === undefined ? null : user, ready: user !== undefined, error, signIn, signOut };
+  // the paper key: a name and a secret word. A bare name (no @) is an account at name@KEY_DOMAIN, so the key can carry a
+  // username; an email works as typed. Errors come back in the door's words, not as a global error.
+  const signInWithEmail = useCallback(async (who, word) => {
+    const name = String(who || '').trim();
+    const email = name.includes('@') ? name : `${name.toLowerCase().replace(/\s+/g, '.')}@${KEY_DOMAIN}`;
+    try { await signInWithEmailAndPassword(auth, email, word); return { ok: true }; }
+    catch (e) { return { ok: false, error: KEY_ERRORS[e.code] || e.message }; }
+  }, []);
+  return { user: user === undefined ? null : user, ready: user !== undefined, error, signIn, signInWithEmail, signOut };
 }

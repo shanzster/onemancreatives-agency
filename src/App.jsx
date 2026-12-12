@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from './store';
 import DeskScene from './components/DeskScene';
 import Notebook from './components/Notebook';
 import PostSheet from './components/PostSheet';
+import Login from './components/Login';
 import { Btn, Arrow } from './components/Scrap';
 import Desk from './views/Desk';
 import Clients from './views/Clients';
@@ -45,6 +46,11 @@ export default function App() {
   const [clientId, setClientId] = useState(initial.view === 'client' ? initial.id : null);
   const [invoiceId, setInvoiceId] = useState(initial.view === 'invoice' ? initial.id : null);
   const [sheet, setSheet] = useState(null);
+  // the front door: 'door' = the house and its door (nothing else built), 'opening' = the door is swinging and the desk
+  // is being set behind it, 'in' = at the desk. Signing out puts you back outside; a visitor stays in this browser only.
+  const [gate, setGate] = useState('door');
+  const visitor = useRef(false);
+  useEffect(() => { if (account.ready && !account.user && !visitor.current) setGate('door'); }, [account.ready, account.user]);
 
   const setView = (v, id) => { setViewRaw(v); window.location.hash = v === 'desk' ? '' : id ? `${v}/${id}` : v; window.scrollTo({ top: 0 }); };
   const openClient = (id) => { setClientId(id); setView('client', id); };
@@ -122,10 +128,11 @@ export default function App() {
 
   return (
     <div className="app">
-      {mode === 'desk'
+      {gate !== 'in' && <Login account={account} onOpening={(m) => { visitor.current = m === 'visitor'; setGate('opening'); }} onEnter={() => setGate('in')} />}
+      {gate === 'door' ? null : mode === 'desk'
         ? <DeskScene info={deskInfo.info} infoKey={deskInfo.key} counts={counts} focused={focused} drink={state.profile.drink || 'iced-latte'} nowPlaying={spotify.track} account={account} sync={sync} onPick={(id) => setView(id)} onReset={() => { if (confirm('Clear everything on the desk? Clients, posts, tasks, money, all of it. This cannot be undone.')) dispatch({ type: 'reset' }); }} />
         : <Notebook state={state} counts={counts} account={account} sync={sync} onPick={(id) => setView(id)} onReset={() => { if (confirm('Clear everything on the desk? Clients, posts, tasks, money, all of it. This cannot be undone.')) dispatch({ type: 'reset' }); }} />}
-      {view !== 'desk' && (
+      {gate === 'in' && view !== 'desk' && (
         <div className="overlay">
           <div className="overlay-back" aria-hidden="true" />
           <div className="overlay-bar">

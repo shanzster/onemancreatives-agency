@@ -895,3 +895,57 @@ textarea.field.code { font-family: var(--font-type); font-size: .74rem; line-hei
 .sync-dot.synced { background: var(--mint-deep); } .sync-dot.saving, .sync-dot.loading { background: var(--butter); } .sync-dot.error { background: var(--red); }
 .sync-err { width: 100%; color: var(--red); font-size: .58rem; }
 .nb-cover .sync-line { justify-content: flex-start; margin-top: 10px; }
+
+/* ---------------------------------------------------------------------------------------------------------------
+   THE FRONT DOOR (src/components/Login.jsx, src/login3d/house.js): the paper house, its door, the paper key.
+   --------------------------------------------------------------------------------------------------------------- */
+.login { position: fixed; inset: 0; z-index: 20; background: #e9dfcb; overflow: clip; }   /* clip, not hidden: focusing the key's input must not scroll this layer */
+.login canvas { display: block; width: 100%; height: 100%; opacity: 0; transition: opacity .6s ease; }
+.login.ready canvas { opacity: 1; }
+.login.stage-leaving { animation: sheet-out .7s cubic-bezier(.5, 0, .8, .4) both; pointer-events: none; }
+@keyframes sheet-out { to { transform: translateY(-108vh) rotate(1.5deg); } }
+.login .door-label { position: absolute; left: 0; top: 0; z-index: 2; opacity: 0; transition: opacity .4s ease; }
+.login.stage-house .door-label { opacity: 1; }
+.login .desk-corner, .login .desk-hint { z-index: 3; }
+.login.stage-door .login-hint, .login.stage-turning .login-hint { transition-delay: .4s; }
+.login.stage-opening .desk-hint, .login.stage-opening .desk-corner, .login.stage-opening .door-label { opacity: 0; }
+/* the key: a chunky paper key, the bow on the left, two engravings along the shaft, the teeth at the far end */
+.key-wrap { position: absolute; left: 50%; top: 50%; translate: -50% -50%; z-index: 4; width: min(640px, 92vw); display: flex; flex-direction: column; align-items: center; gap: 14px; animation: rise .7s var(--paper-up) .25s both; }
+.key { --kx: 50vw; --ky: 50vh; --dx: 0px; --dy: 0px; position: relative; display: flex; align-items: center; width: 100%; padding: 0 0 54px; transform: rotate(var(--tilt, 0deg)); transform-origin: 82px 82px; transition: transform .9s var(--paper-up); }   /* the origin is the bow's centre: the key turns about it */
+.key.turning { transform: translate(var(--dx), var(--dy)) rotate(78deg) scale(.42); transition: transform .95s cubic-bezier(.55, 0, .3, 1); }   /* --dx/--dy: from the bow's centre to the keyhole (set when the key turns) */
+.key.wrong { animation: key-shake .5s ease; }
+@keyframes key-shake { 0%, 100% { translate: 0 0; } 20% { translate: -9px 0; } 40% { translate: 8px 0; } 60% { translate: -5px 0; } 80% { translate: 3px 0; } }
+.key-bow { position: relative; flex: none; width: 164px; height: 164px; border-radius: 50%; background: var(--paper), var(--butter); box-shadow: var(--cut), 3px 4px 0 var(--butter-deep), var(--cast); display: grid; place-items: center; z-index: 2; }
+.key-bow .key-hole { position: absolute; left: 50%; top: 50%; width: 58px; height: 58px; margin: -29px 0 0 -29px; border-radius: 50%; background: #e9dfcb; box-shadow: inset 2px 3px 4px rgb(var(--sh) / .45), 0 0 0 1.2px rgb(var(--sh) / .6); }
+.key-bow .key-face { position: absolute; left: 50%; top: 50%; translate: -50% -50%; opacity: .95; }
+.key-shaft { position: relative; flex: 1; min-width: 0; margin-left: -22px; padding: 18px 26px 18px 44px; background: var(--paper), var(--butter); border-radius: 10px 22px 22px 10px; box-shadow: var(--cut), 3px 4px 0 var(--butter-deep), var(--cast); display: flex; flex-direction: column; gap: 10px; }
+.key-teeth { position: absolute; right: 26px; bottom: -30px; display: flex; gap: 10px; }
+.key-teeth i { display: block; width: 24px; height: 32px; background: var(--paper), var(--butter); border-radius: 0 0 6px 6px; box-shadow: inset 1.5px 0 0 rgb(252 247 234 / .7), 0 0 0 1.2px rgb(var(--sh) / .8), 3px 4px 0 var(--butter-deep); }
+.key-teeth i:nth-child(2) { height: 22px; } .key-teeth i:nth-child(3) { height: 38px; }
+.engrave { display: flex; flex-direction: column; gap: 2px; }
+.engrave .type { font-size: .62rem; letter-spacing: .08em; text-transform: uppercase; }
+.engrave input { font-family: var(--font-type); font-size: 1.25rem; font-weight: 700; letter-spacing: .04em; color: rgb(43 33 64 / .88); background: none; border: 0; border-bottom: 2px dashed rgb(var(--sh) / .45); padding: 2px 0 4px; outline: none; text-shadow: 0 1px 0 rgb(252 247 234 / .7), 0 -1px 0 rgb(var(--sh) / .25); width: 100%; }
+.engrave input::placeholder { color: rgb(43 33 64 / .35); font-weight: 400; text-shadow: none; }
+.engrave input:focus { border-bottom-color: var(--red); box-shadow: none; outline: none; }
+.engrave input:disabled { opacity: .7; }
+.key-tag { position: absolute; left: 92px; bottom: -6px; background: none; border: 0; padding: 0; cursor: pointer; font: inherit; }
+.key-tag::before { content: ''; position: absolute; left: 50%; bottom: 100%; width: 2px; height: 40px; background: rgb(var(--sh) / .55); transform: rotate(-14deg); transform-origin: bottom; }
+.key-tag .ribbon { transition: transform .18s var(--paper-up); }
+.key-tag:hover .ribbon { transform: rotate(3deg) translateY(-2px); }
+.key-tag:disabled { cursor: default; }
+.key-err { font-size: 1.25rem; color: var(--red); background: var(--paper), var(--core); padding: 6px 14px; border-radius: 6px 9px 7px 10px; box-shadow: var(--cut), var(--contact); transform: rotate(-1.5deg); animation: pop .35s var(--paper-up) both; }
+.key-more { font-size: .74rem; color: var(--ink-soft); display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; background: var(--paper), var(--core); padding: 7px 16px; border-radius: 7px 10px 8px 9px; box-shadow: var(--cut), var(--contact); transform: rotate(.6deg); }
+.key-more button { background: none; border: 0; padding: 0; font: inherit; color: var(--cobalt); text-decoration: underline; text-decoration-style: dotted; cursor: pointer; }
+@media (min-width: 900px) { .key-wrap { left: 61%; } }   /* the door sits left of centre; the key hangs by its knob */
+@media (max-width: 640px) {
+  .key-wrap { width: 94vw; }
+  .key { flex-direction: column; padding: 0 0 60px; transform-origin: 50% 60px; }
+  .key-bow { width: 120px; height: 120px; margin-bottom: -16px; }
+  .key-shaft { width: 100%; margin-left: 0; padding: 26px 22px 18px; border-radius: 10px 10px 22px 22px; }
+  .key-tag { left: 50%; translate: -50% 0; bottom: -10px; }
+  .key-teeth { right: 14px; bottom: -26px; }
+  .engrave input { font-size: 1.05rem; }
+  .login.stage-door .login-hint, .login.stage-turning .login-hint { display: none; }
+  .key-wrap { top: 46%; }
+}
+@media (prefers-reduced-motion: reduce) { .key-wrap, .key-err, .login.stage-leaving { animation: none; } .key, .key.turning { transition: none; } }
