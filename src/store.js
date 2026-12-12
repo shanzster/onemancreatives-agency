@@ -12,9 +12,24 @@ function withSerials(s) {
   const give = () => { while (taken.has(next)) next += 1; taken.add(next); return next; };
   return { ...s, invoices: s.invoices.map((i) => (i.serial ? i : { ...i, serial: give() })) };
 }
+/** Desks saved while the app still shipped sample records carry them in the browser and in the cloud: those records
+ *  had fixed ids (the seeded subscriptions and seven sample expenses; the sample retainer clients), so they can be
+ *  told from anything typed in (which gets a random id) and dropped on load. The next sync then clears the cloud copy. */
+const SEED_IDS = [/^e-2026-\d\d-(adobe|canva|capcut)$/, /^e0[1-7]$/, /^i-2026-\d\d-(bun|kilo|mango|nine|moon|loop)$/];
+const SEED_CLIENTS = new Set(['bun', 'kilo', 'mango', 'nine', 'moon', 'loop']);
+const seeded = (x) => SEED_IDS.some((re) => re.test(x.id || '')) || (x.since && SEED_CLIENTS.has(x.id));
+function scrub(s) {
+  const out = { ...s };
+  for (const k of ['expenses', 'invoices', 'clients', 'posts', 'tasks', 'approvals', 'notes', 'commissions']) {
+    const list = s[k]; if (!Array.isArray(list)) continue;
+    const kept = list.filter((x) => !seeded(x) && !(x.clientId && SEED_CLIENTS.has(x.clientId)));
+    if (kept.length !== list.length) out[k] = kept;
+  }
+  return out;
+}
 function init() {
   try {
-    const s = JSON.parse(localStorage.getItem(KEY));
+    const s = scrub(JSON.parse(localStorage.getItem(KEY)) || {});
     // a desk saved before the money ledger existed keeps its own data and gains the ledger
     if (s && s.version === 1) return withSerials({ ...fresh(), ...s, invoices: s.invoices || INVOICES, commissions: s.commissions || COMMISSIONS, expenses: s.expenses || EXPENSES, profile: { ...PROFILE, ...(s.profile || {}) }, campaigns: s.campaigns || CAMPAIGNS, audiences: { ...AUDIENCES, ...(s.audiences || {}) } });
   } catch { /* ignore */ }
@@ -95,7 +110,7 @@ function reducer(s, a) {
     case 'list/add': return { ...s, [a.list]: [{ id: uid(), ...a.item }, ...(s[a.list] || [])] };
     case 'list/set': return { ...s, [a.list]: (s[a.list] || []).map((x) => (x.id === a.id ? { ...x, ...a.patch } : x)) };
     case 'list/remove': return { ...s, [a.list]: (s[a.list] || []).filter((x) => x.id !== a.id) };
-    case 'hydrate': return withSerials({ ...fresh(), ...a.state, profile: { ...PROFILE, ...(a.state.profile || {}) } });
+    case 'hydrate': return withSerials({ ...fresh(), ...scrub(a.state), profile: { ...PROFILE, ...(a.state.profile || {}) } });
     case 'reset': return fresh();
     default: return s;
   }

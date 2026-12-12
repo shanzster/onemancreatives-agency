@@ -7,8 +7,7 @@ export default function Music({ spotify }) {
   const { clientId, setClientId, connected, track, error, busy, login, logout, redirectUri } = spotify;
   const [idDraft, setIdDraft] = useState(clientId);
   const [copied, setCopied] = useState(false);
-  const demo = !track;
-  const title = track?.title || 'Still Winning', artist = track?.artist || 'One Man Creatives', album = track?.album || 'the demo record';
+  const title = track?.title || 'nothing on the player', artist = track?.artist || (connected ? 'play something on spotify' : 'connect spotify below'), album = track?.album || '';
 
   return (
     <div className="music">
@@ -28,7 +27,7 @@ export default function Music({ spotify }) {
           <div className={`sleeve ${track?.isPlaying ? 'spin' : ''}`}>
             <div className="cover">
               {track?.art ? <img src={track.art} alt="" crossOrigin="anonymous" /> : (
-                <div className="demo-cover"><span className="ribbon lg">STILL WINNING</span><span className="type">one man creatives · 33⅓</span><Star size={40} style={{ position: 'absolute', right: 18, bottom: 16 }} /></div>
+                <div className="demo-cover"><span className="type">one man creatives · 33⅓</span><Star size={40} style={{ position: 'absolute', right: 18, bottom: 16 }} /></div>
               )}
             </div>
             <div className="disc"><div className="label" style={track?.art ? { backgroundImage: `url(${track.artSmall || track.art})` } : undefined} /></div>
@@ -36,7 +35,7 @@ export default function Music({ spotify }) {
           <div style={{ marginTop: 18 }}>
             <div style={{ fontWeight: 700, fontSize: '1.3rem', lineHeight: 1.15 }}>{title}</div>
             <div className="hand" style={{ fontSize: '1.2rem', marginTop: 2 }}>{artist}</div>
-            <div className="type muted" style={{ fontSize: '.68rem', marginTop: 4 }}>{album}{demo ? ' · side A' : ''}</div>
+            {album && <div className="type muted" style={{ fontSize: '.68rem', marginTop: 4 }}>{album}</div>}
             {track?.duration > 0 && <div className="bar" style={{ marginTop: 10 }}><span style={{ width: `${Math.min(100, (track.progress / track.duration) * 100)}%` }} /></div>}
             {track?.url && <Btn size="xs" colour="cobalt" style={{ marginTop: 10 }} onClick={() => window.open(track.url, '_blank', 'noopener')}>open in spotify</Btn>}
           </div>

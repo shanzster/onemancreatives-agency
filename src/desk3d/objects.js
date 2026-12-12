@@ -806,11 +806,11 @@ function buildTurntable(paper) {
     for (let r = c * 0.42; r < c * 0.97; r += 2.6) { vg.strokeStyle = `rgba(255,245,225,${(r / c) % 0.09 < 0.012 ? 0.22 : 0.06 + (Math.sin(r * 0.37) + 1) * 0.03})`; vg.lineWidth = 1; vg.beginPath(); vg.arc(c, c, r, 0, Math.PI * 2); vg.stroke(); }
     vg.save(); vg.beginPath(); vg.arc(c, c, c * 0.37, 0, Math.PI * 2); vg.clip();
     if (img) vg.drawImage(img, c - c * 0.37, c - c * 0.37, c * 0.74, c * 0.74);
-    else {   // the demo record: a butter label with the brand
+    else {   // nothing playing: a plain butter label with the brand
       vg.fillStyle = C.butter; vg.fillRect(0, 0, S, S);
       vg.fillStyle = C.red; vg.fillRect(c - c * 0.37, c - 22, c * 0.74, 44);
-      vg.fillStyle = C.core; vg.textAlign = 'center'; vg.font = `700 26px ${FONT.display}`; vg.fillText('STILL WINNING', c, c + 9);
-      vg.fillStyle = C.ink; vg.font = `700 13px ${FONT.type}`; vg.fillText('ONE MAN CREATIVES', c, c - 40); vg.fillText('33⅓  ·  SIDE A', c, c + 56);
+      vg.fillStyle = C.core; vg.textAlign = 'center'; vg.font = `700 22px ${FONT.display}`; vg.fillText('ONE MAN', c, c + 8);
+      vg.fillStyle = C.ink; vg.font = `700 13px ${FONT.type}`; vg.fillText('CREATIVES', c, c - 40); vg.fillText('33⅓', c, c + 56);
     }
     vg.restore();
     vg.fillStyle = C.cream2; vg.beginPath(); vg.arc(c, c, 7, 0, Math.PI * 2); vg.fill();
